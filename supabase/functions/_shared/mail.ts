@@ -9,7 +9,7 @@ export const reply = (status: number, code: string, more: Record<string, unknown
 export const escape = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 export const oneLine = (s: string) => s.replace(/[\r\n]+/g, ' ')
 
-const NAME = 'Deutsch lernen'
+const NAME = 'D Learning'
 const env = (k: string) => Deno.env.get(k)?.trim()
 export const mailReady = () => !!(env('BREVO_API_KEY') && env('MAIL_FROM')) || !!env('RESEND_API_KEY')
 

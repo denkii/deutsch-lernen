@@ -57,7 +57,7 @@ export async function resultPdf(r, name) {
     text('Example answer', { bold: true, gap: 1 }); text(r.writing.model)
   }
   const pages = doc.getNumberOfPages()
-  for (let i = 1; i <= pages; i++) doc.setPage(i).setFontSize(9).setTextColor(80, 95, 107).text(`Deutsch lernen – page ${i} of ${pages}. Practice test, not an official certificate.`, L, 290)
+  for (let i = 1; i <= pages; i++) doc.setPage(i).setFontSize(9).setTextColor(80, 95, 107).text(`D Learning – page ${i} of ${pages}. Practice test, not an official certificate.`, L, 290)
   return doc
 }
 export const fileName = r => `Ergebnis-${r.title.replace(/[^\wäöüÄÖÜß]+/g, '-')}-${new Date(r.t).toISOString().slice(0, 10)}.pdf`

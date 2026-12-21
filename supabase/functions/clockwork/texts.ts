@@ -22,7 +22,7 @@ export const newsMail = (news: News[]) => {
   return { subject, html: frame(news.map((n) => `<p>${what(n)}</p>`).join(''), link, label) }
 }
 export const weekMail = (week: Week[]) => ({
-  subject: 'Wochenbericht: Deutsch lernen',
+  subject: 'Wochenbericht: D Learning',
   html: frame(week.length ? week.map((w) => {
     const diff = w.points - w.before, n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`
     return `<h2 style="font-size:19px;margin:22px 0 4px">${escape(w.who)}</h2><ul style="margin:0;padding-left:20px">

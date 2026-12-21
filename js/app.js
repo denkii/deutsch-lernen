@@ -69,7 +69,7 @@ function render(keepPlace) {
   main.replaceChildren(el); drawNav(active); tutorDrawn()
   shown = watch[mode]?.()
   const title = el.querySelector('h1')
-  document.title = title && path.length > 1 ? `${title.textContent} – Deutsch lernen` : 'Deutsch lernen'
+  document.title = title && path.length > 1 ? `${title.textContent} – D Learning` : 'D Learning'
   if (keepPlace) return
   scrollTo(0, 0)
   if (!first && title) { title.tabIndex = -1; title.focus({ preventScroll: true }) }

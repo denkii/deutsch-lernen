@@ -11,3 +11,10 @@ test('plurals are written out', () => {
 test('no plural still shows its shorthand', () => {
   for (const l of levels) for (const le of l.lessons) for (const w of wordsOf(le)) if (w.plural) assert.ok(!/[-¨]/.test(fullPlural(w)) || w.word.includes('-'), w.de)
 })
+test('the app is called D Learning', async () => {
+  const fs = await import('node:fs')
+  const m = JSON.parse(fs.readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'))
+  assert.equal(m.name, 'D Learning Plattform'); assert.equal(m.short_name, 'D Learning')
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+  assert.ok(page.includes('<title>D Learning</title>')); assert.ok(page.includes('name="apple-mobile-web-app-title" content="D Learning"'))
+})
