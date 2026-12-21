@@ -40,3 +40,24 @@ export async function speak(lines, rate = 0.95) {
     }
   }
 }
+
+// For the call: one sentence, and a promise that always ends — on the end of speech, an error,
+// or a timeout in case the browser forgets to say it is done. Without a German voice it ends at once.
+export function sayNow(text, { timeout = 400 + 90 * String(text).length, rate = 0.95 } = {}) {
+  if (!synth || !hasVoice() || !String(text).trim()) return Promise.resolve()
+  return new Promise(resolve => {
+    const done = () => { clearTimeout(timer); resolve() }
+    const timer = setTimeout(done, timeout)
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = 'de-DE'; u.rate = rate; u.voice = voices[0]
+    u.onend = u.onerror = done
+    synth.speak(u)
+  })
+}
+// iPhones only speak after a tap; an empty sentence inside the tap opens the way for later ones.
+export function unlockSpeech() {
+  if (!synth) return
+  const u = new SpeechSynthesisUtterance(' ')
+  u.volume = 0; u.lang = 'de-DE'
+  synth.speak(u)
+}

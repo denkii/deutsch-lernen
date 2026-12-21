@@ -3,7 +3,7 @@ import { client, store } from './store.js'
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js'
 import { stop as quiet } from './speech.js'
 
-const TYPES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
+export const TYPES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
 export const canRecord = () => !!(navigator.mediaDevices?.getUserMedia && globalThis.MediaRecorder)
 
 // Resolves once the microphone runs. finish() gives { blob, type, ms }; cancel() throws the recording away.
