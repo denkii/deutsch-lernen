@@ -188,11 +188,12 @@ export function wordsView() {
         panel.replaceChildren(h('h2', { lang: 'de' }, 'Gut gemacht!'), h('p', {}, `${r.right} of ${r.total} right at the first try.`), h('div', { class: 'row' }, more ? button(`Review ${Math.min(20, more)} more`, () => start(due(store.state.cards).filter(wordById))) : h('a', { class: 'btn', href: '#/' }, 'Back to learning'))) },
     })
   }
+  prepare(all.map(wordById))
   const strong = all.filter(id => store.state.cards[id].box >= 4).length
   box.append(all.length
     ? h('div', {}, h('div', { class: 'panel' }, h('h2', {}, waiting.length ? `${waiting.length} to review now` : 'Nothing to review right now'), h('p', {}, `${all.length} words collected, ${strong} of them known well.`),
       waiting.length ? button(`Review ${Math.min(20, waiting.length)} words`, () => start(waiting)) : button('Practise the hardest words', () => start([...all].sort((a, b) => store.state.cards[a].box - store.state.cards[b].box)), 'btn quiet')),
-    h('h2', {}, 'My words'), h('ul', { class: 'words' }, all.map(wordById).sort((a, b) => (a.word ?? a.de).localeCompare(b.word ?? b.de, 'de')).map(w => h('li', {}, speakIcon(w.de), h('div', {}, h('p', {}, word(w), h('span', { class: 'muted' }, ` ${pluralText(w)}`)), h('p', {}, w.en))))))
+    h('h2', {}, 'My words'), h('ul', { class: 'words' }, all.map(wordById).sort((a, b) => (a.word ?? a.de).localeCompare(b.word ?? b.de, 'de')).map(w => h('li', {}, speakIcon(w.de, w), h('div', {}, h('p', {}, word(w), h('span', { class: 'muted' }, ` ${pluralText(w)}`)), h('p', {}, w.en))))))
     : h('div', { class: 'panel' }, h('h2', {}, 'No words yet'), h('p', {}, 'Finish the words step of a lesson and its words appear here. The app brings each word back just before you would forget it.'), h('a', { class: 'btn', href: '#/' }, 'Go to my lesson')))
   return h('div', {}, h('h1', {}, 'Word trainer'), box)
 }

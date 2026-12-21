@@ -24,7 +24,7 @@ function checkText(part, where) {
 
 test('six levels with all their lessons', () => {
   assert.deepEqual(levels.map(l => l.name), ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
-  assert.deepEqual(levels.map(l => l.lessons.length), [24, 6, 6, 6, 6, 6])
+  assert.deepEqual(levels.map(l => l.lessons.length), [24, 24, 6, 6, 6, 6])
 })
 
 for (const level of levels) {
