@@ -1,0 +1,38 @@
+// Reads German aloud with the voices already on the device.
+const synth = globalThis.speechSynthesis
+let voices = [], run = 0
+function load() {
+  voices = (synth?.getVoices() ?? []).filter(v => /^de([-_]|$)/i.test(v.lang))
+    .sort((a, b) => /natural|premium|enhanced|google|siri/i.test(b.name) - /natural|premium|enhanced|google|siri/i.test(a.name))
+}
+load()
+// Browsers load their voices a moment late, so the "no voice" note may have to go again.
+synth?.addEventListener?.('voiceschanged', () => { load(); if (voices.length) document.querySelectorAll('.voice-note').forEach(n => n.remove()) })
+
+export const hasVoice = () => { if (!voices.length) load(); return voices.length > 0 }
+export function stop() { run++; synth?.cancel() }
+
+const SPEAKERS = ['A', 'B', 'C']
+function say(text, speaker, rate) {
+  return new Promise(resolve => {
+    const u = new SpeechSynthesisUtterance(text)
+    u.lang = 'de-DE'; u.rate = rate
+    if (voices.length) u.voice = voices[speaker % voices.length]
+    if (voices.length < 2) u.pitch = [1, 1.3, 0.75][speaker]
+    u.onend = u.onerror = resolve
+    synth.speak(u)
+  })
+}
+// lines may start with "A: ", "B: " or "C: "; each speaker gets an own voice or pitch
+export async function speak(lines, rate = 0.95) {
+  if (!synth) return
+  stop()
+  const mine = run
+  for (const line of [lines].flat()) {
+    const m = line.match(/^([ABC]): (.*)$/s)
+    for (const part of (m ? m[2] : line).match(/[^.!?…]+[.!?…]*[“"]?\s*/g) ?? []) {
+      if (mine !== run) return
+      if (part.trim()) await say(part.trim(), m ? SPEAKERS.indexOf(m[1]) : 0, rate)
+    }
+  }
+}

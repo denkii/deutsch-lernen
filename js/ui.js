@@ -1,0 +1,58 @@
+// Small DOM helpers. Text always goes in as text, never as HTML.
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag)
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+    else if (k in el && !['list', 'type', 'role'].includes(k) && typeof v !== 'string') el[k] = v
+    else el.setAttribute(k === 'className' ? 'class' : k, v === true ? '' : v)
+  }
+  el.append(...children.flat(3).filter(c => c !== undefined && c !== null && c !== false))
+  return el
+}
+export const de = (text, tag = 'span', cls) => h(tag, { lang: 'de', class: cls }, text)
+export const button = (label, onclick, cls = 'btn') => h('button', { type: 'button', class: cls, onclick }, label)
+
+const PATHS = {
+  sound: 'M4 9v6h4l5 4V5L8 9H4zm12-1a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13',
+  learn: 'M4 20h16M7 20V9M17 20V9M3 4h18v6H3z', words: 'M4 5h13v14H4zM8 5V3h12v13h-3M8 10h5M8 14h5',
+  tests: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3', progress: 'M4 20V12M10 20V5M16 20v-9M21 20H3',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', back: 'M15 5l-7 7 7 7', ok: 'M5 13l4 4L19 7', no: 'M6 6l12 12M18 6L6 18',
+}
+export function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg'
+  const svg = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path')
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', 'aria-hidden': 'true', class: 'icon' })) svg.setAttribute(k, v)
+  p.setAttribute('d', PATHS[name]); svg.append(p)
+  return svg
+}
+
+// Nouns carry their gender colour; plural-only nouns stay neutral.
+export function word(w) {
+  if (!w.article) return de(w.de, 'span', 'word')
+  return h('span', { lang: 'de', class: `word g-${w.pluralOnly ? 'pl' : w.article}` }, h('span', { class: 'art' }, w.article), ' ', w.word)
+}
+// "-n" and "¨-er" become the whole word: Namen, Länder
+export function fullPlural({ word: w, plural: p }) {
+  const m = p.match(/^(¨?)-(\p{L}*)$/u)
+  if (!m) return p
+  const stem = m[1] ? w.replace(/(au|[aouAOU])(?!.*[aouAOU])/, v => ({ au: 'äu', a: 'ä', o: 'ö', u: 'ü', A: 'Ä', O: 'Ö', U: 'Ü' })[v]) : w
+  return stem + m[2]
+}
+export const pluralText = w => (w.pluralOnly ? 'plural only' : w.plural ? `plural: ${fullPlural(w)}` : w.article ? 'no plural' : '')
+
+export const bar = (value, max, label) => h('div', { class: 'bar', role: 'progressbar', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': String(max), 'aria-valuenow': String(Math.min(value, max)) },
+  h('span', { style: `width:${max ? Math.min(100, (value / max) * 100) : 0}%` }))
+
+export function sign(name, under, { href, cls = '', done = false, tag = 'h2', label } = {}) {
+  return h(href ? 'a' : 'div', { class: `sign ${cls} ${done ? 'done' : ''}`, href, 'aria-label': label },
+    h(tag, { class: 'sign-name', lang: 'de' }, name), under && h('span', { class: 'sign-under' }, under))
+}
+
+let toastTimer
+export function toast(text) {
+  const box = document.getElementById('toast')
+  box.textContent = text; box.classList.add('on')
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => box.classList.remove('on'), 4000)
+}
+export const date = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })

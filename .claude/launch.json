@@ -1,0 +1,1 @@
+{ "version": "0.0.1", "configurations": [ { "name": "deutsch-lernen", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve.js"], "port": 4321 } ] }

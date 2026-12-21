@@ -1,0 +1,13 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fullPlural } from '../js/ui.js'
+import { levels, wordsOf } from '../data/index.js'
+const p = (word, plural) => fullPlural({ word, plural })
+test('plurals are written out', () => {
+  assert.equal(p('Name', '-n'), 'Namen'); assert.equal(p('Land', '¨-er'), 'Länder'); assert.equal(p('Haus', '¨-er'), 'Häuser')
+  assert.equal(p('Arzt', '¨-e'), 'Ärzte'); assert.equal(p('Apfel', '¨-'), 'Äpfel'); assert.equal(p('Abschluss', '¨-e'), 'Abschlüsse')
+  assert.equal(p('Vater', '¨-'), 'Väter'); assert.equal(p('Lehrer', '-'), 'Lehrer'); assert.equal(p('Firma', 'Firmen'), 'Firmen')
+})
+test('no plural still shows its shorthand', () => {
+  for (const l of levels) for (const le of l.lessons) for (const w of wordsOf(le)) if (w.plural) assert.ok(!/[-¨]/.test(fullPlural(w)) || w.word.includes('-'), w.de)
+})

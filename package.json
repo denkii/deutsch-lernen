@@ -1,0 +1,17 @@
+{
+  "name": "deutsch-lernen",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "vendor": "node scripts/vendor.js",
+    "start": "node scripts/serve.js"
+  },
+  "devDependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
+    "@fontsource/barlow-semi-condensed": "5.3.1",
+    "@supabase/supabase-js": "2.120.1",
+    "jspdf": "4.2.1"
+  }
+}
