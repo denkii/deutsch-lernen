@@ -43,3 +43,22 @@ test('the role plays on the page are the ones the server knows', () => {
   assert.ok(ROLES.every(r => r.name && r.en))
 })
 test('the limit message names 150 questions', () => assert.match(WHY.limit, /150/))
+
+import { imageOk, parseStory } from '../js/tutor.js'
+test('imageOk accepts a small JPEG data URL only', () => {
+  assert.equal(imageOk('data:image/jpeg;base64,' + 'A'.repeat(1000)), true)
+  assert.equal(imageOk('data:image/png;base64,AAAA'), false)
+  assert.equal(imageOk('data:image/jpeg;base64,' + 'A'.repeat(1_600_000)), false)
+  assert.equal(imageOk(''), false)
+})
+test('parseStory reads the title, the sentences and three questions', () => {
+  const s = parseStory('# Ein Tag im Park\nAnna geht in den Park. Sie trifft Ben.\nDie Sonne scheint! Sie essen ein Eis.\n? Wo ist Anna? | Im Park.\n? Wen trifft sie? | Ben.\n? Was essen sie? | Ein Eis.')
+  assert.equal(s.title, 'Ein Tag im Park')
+  assert.deepEqual(s.sentences, ['Anna geht in den Park.', 'Sie trifft Ben.', 'Die Sonne scheint!', 'Sie essen ein Eis.'])
+  assert.equal(s.questions.length, 3)
+  assert.deepEqual(s.questions[1], { q: 'Wen trifft sie?', a: 'Ben.' })
+})
+test('parseStory gives null without a title', () => {
+  assert.equal(parseStory('Anna geht in den Park.'), null)
+  assert.equal(parseStory(''), null)
+})

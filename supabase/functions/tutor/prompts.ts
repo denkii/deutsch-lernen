@@ -6,7 +6,7 @@ const LEVEL: Record<string, string> = {
   b2: 'B2: natural German, also about abstract topics.',
   c1: 'C1: rich, idiomatic German.', c2: 'C2: German as with an educated native speaker.',
 }
-export const MODES = ['ask', 'talk', 'check', 'correct', 'words', 'role', 'summary'] as const
+export const MODES = ['ask', 'talk', 'check', 'correct', 'words', 'role', 'summary', 'photo', 'story'] as const
 
 // The scenes of the voice call and the role play tab. The keys are also listed on the page (js/tutor.js).
 export const ROLES: Record<string, { name: string; en: string; prompt: string }> = {
@@ -50,6 +50,15 @@ Plain sentences only: no lists, no bold, no emoji, no stage directions.`,
 for the most important mistakes of the learner, at most five, then
 + a useful German word or phrase from the conversation | English
 for at most six words worth keeping. Nouns with their article. If the learner made no mistakes, write no ✎ lines.`,
+  photo: `The learner sends a photo and wants to learn the German words for what is in it.
+First describe the photo in one or two short German sentences at the learner's level.
+Then a "- " list of up to eight things you can see, each as **German word with article** (English), for example: - **der Tisch** (the table).
+End with one short, simple question in German about the photo that the learner can answer. Never say who a person in the photo is.`,
+  story: `Write a new, short story in German for the learner to read today. Reply in exactly this form and nothing else:
+# a short German title (this title line is the one heading allowed)
+eight to twelve short sentences at the learner's level about an everyday situation, with words from the learner's current lesson where they fit
+? a simple German question about the story | its short German answer
+with exactly three question lines. No English, no bold, no lists, no names of real people.`,
   words: `You make a vocabulary list for the topic and number of words asked for. Reply only with lines in exactly this form:
 German | English | short German example sentence
 Nouns with article and plural after a comma: der Hund, -e | dog | Der Hund schläft. Plurals as endings: -e, -en, ¨-er, -s, or - if unchanged. Verbs in the infinitive, no article for other words. No numbering, no other text, no word twice.`,

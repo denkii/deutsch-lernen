@@ -33,14 +33,14 @@ export function toSend(messages) {
 // Without a page of its own to talk about, the tutor knows the lesson she is on.
 const myTopic = () => { const c = currentLesson(store.state, levels); return c ? lessonTopic(c.lesson, c.level) : '' }
 
-export async function ask({ mode, messages, level = store.state.profile.level, topic = '', scenario }, { onText, signal } = {}) {
+export async function ask({ mode, messages, level = store.state.profile.level, topic = '', scenario, image }, { onText, signal } = {}) {
   if (!store.user || !client) return { code: 'signed_out' }
   let text = ''
   try {
     const { data } = await client.auth.getSession()
     const res = await fetch(`${SUPABASE_URL}/functions/v1/tutor`, {
       method: 'POST', signal, headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data?.session?.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode, level, topic: topic || myTopic(), scenario, messages: toSend(messages) }),
+      body: JSON.stringify({ mode, level, topic: topic || myTopic(), scenario, image, messages: toSend(messages) }),
     })
     if (!res.ok) return { code: res.status === 401 ? 'signed_out' : (await res.json().catch(() => null))?.code ?? 'busy' }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -63,6 +63,36 @@ export const WHY = {
   busy: 'The tutor has too much to do right now. Try again in a minute.',
   offline: 'No connection to the tutor. Check the internet and try again.',
   bad_request: 'This message is too long. Send a shorter one.',
+  photo_off: 'Photos are not switched on for the tutor yet.',
+  photo_bad: 'This photo did not work. Try another one.',
+}
+
+// A photo for the tutor: a JPEG data URL of at most 1.5 MB.
+export const imageOk = url => typeof url === 'string' && url.startsWith('data:image/jpeg;base64,') && url.length <= 1_500_000
+export async function shrinkImage(file, max = 1024) {
+  const pic = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  for (const [side, q] of [[max, 0.82], [max * 0.75, 0.7], [max / 2, 0.6]]) {
+    const k = Math.min(1, side / Math.max(pic.width, pic.height)), c = document.createElement('canvas')
+    c.width = Math.round(pic.width * k); c.height = Math.round(pic.height * k)
+    c.getContext('2d').drawImage(pic, 0, 0, c.width, c.height)
+    const url = c.toDataURL('image/jpeg', q)
+    if (imageOk(url)) { pic.close?.(); return url }
+  }
+  pic.close?.(); return null
+}
+
+// The story of the day: "# Title", sentences, then "? question | answer" lines.
+export function parseStory(text) {
+  const lines = String(text ?? '').replace(/\r/g, '').split('\n').map(l => l.replace(/\*\*/g, '').trim()).filter(Boolean)
+  const head = lines.findIndex(l => l.startsWith('# '))
+  if (head < 0) return null
+  const title = lines[head].slice(2).trim(), questions = [], prose = []
+  for (const l of lines.slice(head + 1)) {
+    const q = l.match(/^\?\s*(.+?)\s*\|\s*(.+)$/)
+    if (q) questions.push({ q: q[1], a: q[2] }); else if (!l.startsWith('#')) prose.push(l)
+  }
+  const sentences = prose.join(' ').match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) ?? []
+  return title && sentences.length >= 2 ? { title, sentences, questions: questions.slice(0, 3) } : null
 }
 
 // The few marks an answer may use: paragraphs, "- " lists, **bold**. Everything else stays plain text.
