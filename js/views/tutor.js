@@ -1,7 +1,7 @@
 // The tutor panel: a sheet from below on phones, a column on the right on wide screens.
 import { h, de, button, icon } from '../ui.js'
 import { store, onChange } from '../store.js'
-import { ask, blocks, spoken, loadChats, saveChats, WHY } from '../tutor.js'
+import { ask, blocks, spoken, loadChats, saveChats, WHY, ROLES } from '../tutor.js'
 import { speak, stop, hasVoice } from '../speech.js'
 import { levels } from '../../data/index.js'
 import { currentLesson } from '../topic.js'
@@ -13,6 +13,7 @@ const here = () => context ?? mine()
 const MODES = {
   ask: { name: 'Ask', hint: 'Ask about a word, a rule, or anything you did not understand.', field: 'Your question' },
   talk: { name: 'Talk', hint: 'Talk in German. The tutor answers at your level and corrects one mistake at a time.', field: 'Schreib auf Deutsch …' },
+  role: { name: 'Role play', hint: 'Choose a scene. The tutor plays the other person, and you answer in German.', field: 'Schreib auf Deutsch …' },
   check: { name: 'Check my text', hint: 'Paste a German text. You get it back corrected, with the reasons.', field: 'Your German text' },
 }
 const SCENES = [['Beim Bäcker', 'Wir spielen: Beim Bäcker. Du arbeitest dort und fängst an.'], ['Im Restaurant', 'Wir spielen: Im Restaurant. Du bist die Bedienung und fängst an.'], ['Nach dem Weg fragen', 'Wir spielen: Ich suche den Bahnhof und frage dich nach dem Weg. Du fängst an.'], ['Beim Arzt', 'Wir spielen: Beim Arzt. Du bist die Ärztin und fängst an.'], ['Mein Tag', 'Frag mich, wie mein Tag war.']]
@@ -37,13 +38,17 @@ function body(text) {
     return h('p', {}, b.lines.flatMap((l, i) => [i > 0 && h('br'), ...line(l)]))
   })
 }
-const bubble = m => h('div', { class: `msg ${m.role}`, lang: mode === 'talk' ? 'de' : undefined }, m.role === 'user' ? h('p', { class: 'own' }, m.content) : body(m.content),
-  m.role === 'assistant' && mode === 'talk' && hasVoice() && h('button', { type: 'button', class: 'icon-btn small', 'aria-label': 'Listen', onclick: () => speak(spoken(m.content)) }, icon('sound')))
+const german = () => mode === 'talk' || mode === 'role'
+const sceneOf = list => ROLES.find(r => r.id === list.find(m => m.scene)?.scene)
+const bubble = m => m.content === '[start]' ? h('p', { class: 'muted fine scene-line' }, 'Role play: ', de(sceneOf([m])?.name ?? '', 'strong'))
+  : h('div', { class: `msg ${m.role}`, lang: german() ? 'de' : undefined }, m.role === 'user' ? h('p', { class: 'own' }, m.content) : body(m.content),
+  m.role === 'assistant' && german() && hasVoice() && h('button', { type: 'button', class: 'icon-btn small', 'aria-label': 'Listen', onclick: () => speak(spoken(m.content)) }, icon('sound')))
 const toEnd = () => { log.scrollTop = log.scrollHeight }
 
 function starters() {
-  const chip = (label, text) => h('button', { type: 'button', class: 'chip', lang: mode === 'talk' ? 'de' : undefined, onclick: () => send(text) }, label)
+  const chip = (label, text) => h('button', { type: 'button', class: 'chip', lang: german() ? 'de' : undefined, onclick: () => send(text) }, label)
   if (mode === 'check') return null
+  if (mode === 'role') return h('div', { class: 'chips' }, ROLES.map(r => h('button', { type: 'button', class: 'chip', lang: 'de', onclick: () => { chats.role = []; send('[start]', { scene: r.id }) } }, r.name)))
   if (mode === 'talk') { const about = here(); return h('div', { class: 'chips' }, about && chip(`Über „${about.name}“ sprechen`, `Lass uns über das Thema „${about.name}“ sprechen. Du fängst an.`), SCENES.map(([l, t]) => chip(l, t))) }
   return h('div', { class: 'chips' }, (context ? ['Explain this in simple words.', 'Give me three more examples.', 'Make a small exercise for me.'] : QUESTIONS).map(q => chip(q, q)))
 }
@@ -64,17 +69,18 @@ function busy(on) { go.replaceChildren(icon(on ? 'stop' : 'send')); go.setAttrib
 
 function pick(id) { if (running) running.abort(); mode = id; draw(); if (fine.matches) field.focus() }
 
-async function send(text = field.value) {
+async function send(text = field.value, extra = {}) {
   text = text.trim()
   if (running || !text || !store.user) return
   field.value = ''; grow()
+  if (mode === 'role' && !sceneOf(messages()) && !extra.scene) extra = { scene: 'smalltalk' } // typed straight away: a chat
   const list = messages(), user = owner, own = running = new AbortController()
-  list.push({ role: 'user', content: text }); saveChats(user, chats)
+  list.push({ role: 'user', content: text, ...extra }); saveChats(user, chats)
   draw()
   const wait = h('div', { class: 'msg assistant' }, h('p', { class: 'typing', 'aria-label': 'The tutor is writing' }, h('i'), h('i'), h('i')))
   log.append(wait); toEnd()
   let due = 0
-  const result = await ask({ mode, messages: list, level: context?.level, topic: context?.topic }, { signal: own.signal, onText: t => {
+  const result = await ask({ mode, messages: list, level: context?.level, topic: context?.topic, scenario: mode === 'role' ? sceneOf(list)?.id : undefined }, { signal: own.signal, onText: t => {
     cancelAnimationFrame(due)
     due = requestAnimationFrame(() => { const low = log.scrollHeight - log.scrollTop - log.clientHeight < 80; wait.replaceChildren(...body(t)); if (low) toEnd() })
   } })
@@ -87,7 +93,7 @@ async function send(text = field.value) {
   if (chats[mode] !== list) return
   draw()
   if (!result.text) {
-    if (!field.value) { field.value = text; grow() }
+    if (!field.value && text !== '[start]') { field.value = text; grow() }
     if (result.code !== 'stopped') { log.append(h('p', { class: 'note', role: 'alert' }, WHY[result.code] ?? WHY.busy)); toEnd() }
   }
 }
@@ -95,6 +101,7 @@ async function send(text = field.value) {
 function build() {
   panel = h('dialog', { id: 'tutor', 'aria-labelledby': 'tutor-title' },
     h('header', {}, h('div', {}, h('h2', { id: 'tutor-title' }, 'Tutor'), h('p', { class: 'about muted' })),
+      h('a', { class: 'btn quiet call-link', href: '#/call', onclick: () => close() }, icon('phone'), 'Call'),
       button('Clear chat', () => { if (running) running.abort(); chats[mode] = []; saveChats(owner, chats); draw() }, 'clear link'),
       h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Close the tutor', onclick: () => close() }, icon('no'))),
     tabs, log, h('form', { onsubmit: e => { e.preventDefault(); if (running) running.abort(); else send() } }, field, go))
@@ -137,7 +144,7 @@ let hidden = false
 // Every page says what it is about before it is drawn. During a test there is no tutor, and the admin area has its own buttons.
 export function tutorPage(path) {
   context = null
-  hidden = /^\/(test|admin)\b/.test(path)
+  hidden = /^\/(test|admin|call)\b/.test(path)
   document.body.classList.toggle('no-tutor', hidden)
   if (hidden && panel?.open) { panel.close(); document.body.classList.remove('with-tutor') }
   fab.hidden = hidden || !!panel?.open

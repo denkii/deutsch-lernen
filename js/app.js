@@ -11,6 +11,7 @@ import { newTaskView, copyTaskView, tasksListView, checkView, listsView, listEdi
 import { tutorPage, tutorDrawn } from './views/tutor.js'
 import { speakView, todayView } from './views/speak.js'
 import { examView } from './views/exam.js'
+import { callView, endCall } from './views/call.js'
 import { ownView } from './views/own.js'
 import { ownListView, ownEditView, emailsView } from './views/admin-own.js'
 import { watchBadges } from './views/badges.js'
@@ -30,7 +31,7 @@ const routes = [
   [/^\/words$/, wordsView, 'Words'], [/^\/list\/([\w-]+)$/, listView, 'Words', 'lists'], [/^\/tasks$/, tasksView, 'Learn', 'live'], [/^\/task\/([\w-]+)$/, taskView, 'Learn', 'work'],
   [/^\/tests$/, testsView, 'Tests', 'live'], [/^\/test\/(level|lesson)\/([\w-]+)$/, testView, 'Tests'],
   [/^\/own\/([\w-]+)$/, ownView, 'Learn', 'lessons'], [/^\/admin\/own$/, ownListView, 'Account', 'personal'], [/^\/admin\/own\/([\w-]+)$/, ownEditView, 'Account', 'personal'], [/^\/admin\/emails$/, emailsView, 'Account', 'personal'],
-  [/^\/today$/, todayView, 'Learn'], [/^\/speak$/, speakView, 'Learn'], [/^\/exam\/(\d)$/, examView, 'Tests'],
+  [/^\/call(?:\/(\w+))?$/, callView, 'Learn'], [/^\/today$/, todayView, 'Learn'], [/^\/speak$/, speakView, 'Learn'], [/^\/exam\/(\d)$/, examView, 'Tests'],
   [/^\/result\/([\w-]+)$/, resultView, 'Tests'], [/^\/progress$/, progressView, 'Progress', 'live'], [/^\/account$/, accountView, 'Account', 'personal'],
   [/^\/admin$/, adminView, 'Account', 'personal'], [/^\/admin\/people$/, peopleView, 'Account', 'personal'], [/^\/admin\/person\/([\w-]+)(?:\/(\w+))?$/, learnerView, 'Account', 'personal'], [/^\/admin\/tasks(?:\/(\w+))?$/, tasksListView, 'Account', 'personal'], [/^\/admin\/copy\/([\w-]+)$/, copyTaskView, 'Account', 'personal'], [/^\/admin\/new(?:\/([\w-]+))?$/, newTaskView, 'Account', 'personal'],
   [/^\/admin\/task\/([\w-]+)$/, checkView, 'Account', 'personal'], [/^\/admin\/lists$/, listsView, 'Account', 'personal'], [/^\/admin\/list\/([\w-]+)$/, listEditView, 'Account', 'personal'], [/^\/placement$/, placementView, 'Learn'],
@@ -79,7 +80,7 @@ function render(keepPlace) {
 // Pages fade into each other where the browser can do that and nobody asked for less motion.
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
 addEventListener('hashchange', () => {
-  stop()
+  endCall(); stop()
   if (document.startViewTransition && !calm.matches && !document.hidden) document.startViewTransition(() => render()).finished.catch(() => {})
   else render()
 })
@@ -94,7 +95,7 @@ onChange(() => {
   watchBadges()
 })
 // A small tick for every tap on something that does something.
-document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .btn, #nav a, a.sign, .continue, .quick, .plan, .choice, .token, .letter, .chip, label.look')) tap() }, true)
+document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .btn, #nav a, a.sign, .continue, .quick, .plan, .scene-card, .call-hero, .choice, .token, .letter, .chip, label.look')) tap() }, true)
 document.querySelector('.skip').addEventListener('click', () => main.focus())
 render()
 startAccount().catch(e => console.warn('account', e))

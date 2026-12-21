@@ -91,7 +91,7 @@ export const ROLES = [
   { id: 'baeckerei', name: 'In der Bäckerei', en: 'At the bakery' },
   { id: 'arzt', name: 'Beim Arzt', en: 'At the doctor' },
   { id: 'wohnung', name: 'Wohnung ansehen', en: 'Viewing a flat' },
-  { id: 'vorstellung', name: 'Vorstellungsgespräch', en: 'Job interview' },
+  { id: 'vorstellung', name: 'Vorstellungs\u00adgespräch', en: 'Job interview' },
   { id: 'restaurant', name: 'Im Restaurant', en: 'At a restaurant' },
   { id: 'bahnhof', name: 'Am Bahnhof', en: 'At the station' },
   { id: 'smalltalk', name: 'Smalltalk', en: 'Small talk' },

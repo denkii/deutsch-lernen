@@ -40,6 +40,14 @@ export function setStep(key, s) {
   save()
 }
 export const stepScore = key => store.state.steps[key]?.s
+// A word she wants to keep, e.g. from a call: it joins her words and comes up at the next review.
+export function keepWord(id) {
+  if (store.state.cards[id]) return false
+  const now = Date.now()
+  store.state.cards[id] = { box: 0, due: now, t: now, ok: 0, no: 0 }
+  save()
+  return true
+}
 export function reviewWord(id, ok) { store.state.cards[id] = review(store.state.cards[id], ok); save() }
 export function setNote(key, text) { store.state.notes[key] = { text: text.slice(0, 6000), t: Date.now() }; save() }
 // Small things worth remembering: a finished daily plan, sentences said aloud.

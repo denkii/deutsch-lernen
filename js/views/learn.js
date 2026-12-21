@@ -85,7 +85,8 @@ function quickLinks(waiting) {
   const tile = (href, ic, label, under) => h('a', { class: 'quick', href }, h('span', { class: 'quick-icon' }, icon(ic)), h('span', {}, h('strong', {}, label), h('span', { class: 'muted small' }, under)))
   return h('nav', { class: 'quicks', 'aria-label': 'Practice' },
     tile('#/words', 'words', 'Review', waiting ? `${waiting} ${waiting === 1 ? 'word' : 'words'} due` : 'All caught up'),
-    tile('#/speak', 'mic', 'Speak', 'Say it out loud'),
+    tile('#/call', 'phone', 'Call the tutor', 'Speak German out loud'),
+    tile('#/speak', 'mic', 'Speak', 'Sentences to say'),
     tile('#/progress', 'star', 'Badges', 'Your progress'))
 }
 

@@ -59,6 +59,9 @@ export function cue(kind, feel = getFeel()) {
       gain.gain.exponentialRampToValueAtTime(0.0001, now + at + len)
       osc.connect(gain).connect(ctx.destination); osc.start(now + at); osc.stop(now + at + len + 0.02)
     }
+    // Back to normal afterwards: a call needs the microphone and the loudspeaker, which "ambient" does not allow.
+    const end = Math.max(...tones(kind).map(t => t.at + t.len)) * 1000 + 150
+    if (globalThis.navigator?.audioSession) setTimeout(() => { navigator.audioSession.type = 'auto' }, end)
     return true
   } catch { return false }
 }

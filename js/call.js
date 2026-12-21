@@ -1,5 +1,6 @@
 // The voice call: notice when she has finished speaking, and cut the tutor's answer into sentences to read aloud.
-import { TYPES } from './record.js'
+import { TYPES, WHY_NOT } from './record.js'
+import { WHY } from './tutor.js'
 
 // Listening, one small step at a time. Pure, so it can be tested without a microphone.
 // calibrate: the first 300 ms measure the room; wait: for her voice; speech: she talks; done: she stopped (or never began).
@@ -45,12 +46,15 @@ export function takeSentences(buffer) {
 // One turn of hers: opens the microphone, records until she stops, closes it again.
 // { blob, type } for hear(), { silent: true } when nobody spoke, or null when the turn was called off.
 // Aborting the signal with the reason 'done' keeps what was said so far ("I'm done").
-export async function listenTurn({ onLevel, signal } = {}) {
+// ctx: an AudioContext opened during a tap (iPhones keep one made later silent); it stays open for the next turn.
+export async function listenTurn({ onLevel, signal, ctx: shared } = {}) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
   const Ctx = globalThis.AudioContext ?? globalThis.webkitAudioContext
-  const ctx = new Ctx(), meter = ctx.createAnalyser()
+  const ctx = shared ?? new Ctx(), meter = ctx.createAnalyser()
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {})
   meter.fftSize = 1024
-  ctx.createMediaStreamSource(stream).connect(meter)
+  const source = ctx.createMediaStreamSource(stream)
+  source.connect(meter)
   const mimeType = TYPES.find(t => MediaRecorder.isTypeSupported(t))
   const rec = new MediaRecorder(stream, { ...(mimeType && { mimeType }), audioBitsPerSecond: 48000 })
   const parts = [], samples = new Float32Array(meter.fftSize)
@@ -62,7 +66,8 @@ export async function listenTurn({ onLevel, signal } = {}) {
       if (over) return
       over = true; clearInterval(timer)
       rec.onstop = () => {
-        stream.getTracks().forEach(t => t.stop()); ctx.close().catch(() => {})
+        stream.getTracks().forEach(t => t.stop()); source.disconnect()
+        if (!shared) ctx.close().catch(() => {})
         const type = (rec.mimeType || mimeType || 'audio/webm').split(';')[0]
         resolve(kind === 'silent' ? { silent: true } : kind === 'keep' && parts.length ? { blob: new Blob(parts, { type }), type } : null)
       }
@@ -80,4 +85,42 @@ export async function listenTurn({ onLevel, signal } = {}) {
     }, 40)
     if (signal?.aborted) finish('drop')
   })
+}
+
+// The call as a state machine, so its rules can be tested: the microphone is open only while she may speak,
+// never while the tutor talks (iPhones would play the voice quietly through the earpiece).
+const QUIET = 'The call ended because it was quiet. Are you still there? Call again whenever you like.'
+const WHY_CALL = { ...WHY, mic: WHY_NOT.NotAllowedError, no_mic: WHY_NOT.NotFoundError }
+export const callStart = () => ({ phase: 'pick', mic: 'closed', muted: false, transcript: [], answer: '', done: false, silences: 0, hint: '', message: '' })
+
+export function callStep(s, e) {
+  if (s.phase === 'ended') return s
+  const t = { ...s }
+  const her = text => Object.assign(t, { phase: 'thinking', transcript: [...s.transcript, { role: 'user', text }], answer: '', done: false, silences: 0, hint: '' })
+  switch (e.type) {
+    case 'error': Object.assign(t, { phase: 'ended', message: WHY_CALL[e.code] ?? WHY.busy }); break
+    case 'hangup': Object.assign(t, { phase: 'ended', message: '' }); break
+    case 'mute': t.muted = !s.muted; break
+    case 'start': if (s.phase === 'pick') Object.assign(t, { phase: 'thinking', transcript: [], answer: '', done: false }); break
+    case 'recorded': if (s.phase === 'listening') t.phase = 'hearing'; break
+    case 'heard':
+      if (s.phase !== 'listening' && s.phase !== 'hearing') break
+      if (String(e.text ?? '').trim()) her(e.text.trim())
+      else Object.assign(t, { phase: 'listening', hint: 'I did not catch that. Say it again, or type it.' })
+      break
+    case 'typed': if (['listening', 'hearing', 'speaking'].includes(s.phase) && String(e.text ?? '').trim()) her(e.text.trim()); break
+    case 'silent':
+      if (s.phase !== 'listening') break
+      t.silences = s.silences + 1
+      if (t.silences >= 2) Object.assign(t, { phase: 'ended', message: QUIET })
+      else t.hint = 'Are you still there? Say something, or type it.'
+      break
+    case 'answerText': if (s.phase === 'thinking' || s.phase === 'speaking') Object.assign(t, { phase: 'speaking', answer: e.text }); break
+    case 'answerDone':
+      if (s.phase === 'thinking' || s.phase === 'speaking') Object.assign(t, { phase: 'speaking', answer: e.text, done: true, transcript: [...s.transcript, { role: 'assistant', text: e.text }] })
+      break
+    case 'spoke': if (s.phase === 'speaking' && s.done) Object.assign(t, { phase: 'listening', answer: '', done: false, hint: '' }); break
+  }
+  t.mic = t.phase === 'listening' && !t.muted ? 'open' : 'closed'
+  return t
 }
