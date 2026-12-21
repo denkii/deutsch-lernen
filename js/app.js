@@ -4,8 +4,10 @@ import { stable } from './state.js'
 import { stop } from './speech.js'
 import { home, levelView, lessonView, wordsView, listView, placementView } from './views/learn.js'
 import { tasksView, taskView } from './views/tasks.js'
-import { adminView, learnerView } from './views/admin.js'
-import { newTaskView, checkView, listsView, listEditView } from './views/admin-tasks.js'
+import { adminView, peopleView } from './views/admin.js'
+import { learnerView } from './views/admin-learner.js'
+import { newTaskView, copyTaskView, tasksListView, checkView, listsView, listEditView } from './views/admin-tasks.js'
+import { tutorPage, tutorDrawn } from './views/tutor.js'
 import { testsView, testView, resultView, progressView, accountView, syncText } from './views/tests.js'
 
 // Some pages redraw when what they show has changed: "live" ones with progress or tasks from
@@ -21,27 +23,42 @@ const routes = [
   [/^\/words$/, wordsView, 'Words'], [/^\/list\/([\w-]+)$/, listView, 'Words', 'lists'], [/^\/tasks$/, tasksView, 'Learn', 'live'], [/^\/task\/([\w-]+)$/, taskView, 'Learn', 'work'],
   [/^\/tests$/, testsView, 'Tests', 'live'], [/^\/test\/(level|lesson)\/([\w-]+)$/, testView, 'Tests'],
   [/^\/result\/([\w-]+)$/, resultView, 'Tests'], [/^\/progress$/, progressView, 'Progress', 'live'], [/^\/account$/, accountView, 'Account', 'personal'],
-  [/^\/admin$/, adminView, 'Account', 'personal'], [/^\/admin\/person\/([\w-]+)$/, learnerView, 'Account', 'personal'], [/^\/admin\/new(?:\/([\w-]+))?$/, newTaskView, 'Account', 'personal'],
+  [/^\/admin$/, adminView, 'Account', 'personal'], [/^\/admin\/people$/, peopleView, 'Account', 'personal'], [/^\/admin\/person\/([\w-]+)(?:\/(\w+))?$/, learnerView, 'Account', 'personal'], [/^\/admin\/tasks(?:\/(\w+))?$/, tasksListView, 'Account', 'personal'], [/^\/admin\/copy\/([\w-]+)$/, copyTaskView, 'Account', 'personal'], [/^\/admin\/new(?:\/([\w-]+))?$/, newTaskView, 'Account', 'personal'],
   [/^\/admin\/task\/([\w-]+)$/, checkView, 'Account', 'personal'], [/^\/admin\/lists$/, listsView, 'Account', 'personal'], [/^\/admin\/list\/([\w-]+)$/, listEditView, 'Account', 'personal'], [/^\/placement$/, placementView, 'Learn'],
 ]
 const main = document.querySelector('main')
 let mode, shown = '', first = true
 
 const NAV = [['Learn', '#/', 'learn'], ['Words', '#/words', 'words'], ['Tests', '#/tests', 'tests'], ['Progress', '#/progress', 'progress'], ['Account', '#/account', 'user']]
+// The links stay in place and only their state changes, so the lens can glide from one to the next.
+const nav = document.querySelector('#nav'), lens = h('i', { class: 'lens' })
+const links = NAV.map(([t, href, i]) => h('a', { href, 'data-tab': t }, icon(i), h('span', {}, t)))
+nav.replaceChildren(lens, ...links)
+function placeLens() {
+  const to = nav.querySelector('[aria-current]')
+  if (to) { lens.style.setProperty('--x', `${to.offsetLeft}px`); lens.style.setProperty('--w', `${to.offsetWidth}px`) }
+}
+new ResizeObserver(placeLens).observe(nav)
 function drawNav(active) {
-  document.querySelector('#nav').replaceChildren(...NAV.map(([t, href, i]) => h('a', { href, 'aria-current': t === active ? 'page' : undefined }, icon(i), t === 'Account' && !store.user ? 'Sign in' : t)))
+  for (const a of links) {
+    if (a.dataset.tab === active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current')
+    if (a.dataset.tab === 'Account') a.lastChild.textContent = store.user ? 'Account' : 'Sign in'
+  }
+  placeLens()
 }
 let active = 'Learn'
 function render(keepPlace) {
   const path = location.hash.slice(1)
   let el = null
   mode = undefined
+  tutorPage(path)
   for (const [re, view, tab, kind] of routes) {
     const m = path.match(re)
     if (m) { el = view(...m.slice(1)); active = tab; mode = kind; break }
   }
   el ??= h('div', { class: 'panel' }, h('h1', {}, 'Page not found'), h('p', {}, 'This page does not exist, or the result is saved on another device.'), h('a', { class: 'btn', href: '#/' }, 'Go to my lessons'))
-  main.replaceChildren(el); drawNav(active)
+  document.body.classList.toggle('in-admin', path.startsWith('/admin'))
+  main.replaceChildren(el); drawNav(active); tutorDrawn()
   shown = watch[mode]?.()
   const title = el.querySelector('h1')
   document.title = title && path.length > 1 ? `${title.textContent} – Deutsch lernen` : 'Deutsch lernen'
@@ -50,8 +67,16 @@ function render(keepPlace) {
   if (!first && title) { title.tabIndex = -1; title.focus({ preventScroll: true }) }
   first = false
 }
-addEventListener('hashchange', () => { stop(); render() })
+// Pages fade into each other where the browser can do that and nobody asked for less motion.
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+addEventListener('hashchange', () => {
+  stop()
+  if (document.startViewTransition && !calm.matches && !document.hidden) document.startViewTransition(() => render()).finished.catch(() => {})
+  else render()
+})
 onChange(() => {
+  const { theme, look } = store.state.profile
+  if (theme || look) globalThis.setLook({ theme, mode: look })
   drawNav(active)
   document.querySelector('#storage').hidden = store.storageOk || !!store.user
   const sync = document.querySelector('#sync')

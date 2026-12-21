@@ -16,9 +16,21 @@ No build step. `npm start` serves the site on http://localhost:4321, `npm test` 
 
 Accounts are created in the Supabase dashboard (Authentication, Users, Add user).
 
-An admin account gets the admin area (Account, Open the admin area): give tasks to one person or everyone, correct texts, make word lists, set weekly goals and see progress, points and test results. Notes, texts that were not handed in for a task, and single answers are never sent to it. To make an account an admin, add its user id to the table `private.admins` in the SQL editor; delete the row to take the right away.
+An admin account gets the admin area (Account, Open the admin area): an overview of everybody, one detailed page per learner (lessons, words, tests, practice calendar, private notes), tasks with correction, reminders and filters, word lists, weekly goals, and spreadsheets. Never sent to it: notes, texts that were not handed in for a task, single answers, and chats with the tutor. To make an account an admin, add its user id to the table `private.admins` in the SQL editor; delete the row to take the right away.
 
 Two Edge Functions send email: `notify-task` tells a learner about a new task (admins only), `send-result` sends a test result as PDF to the signed-in learner. Both stay silent until these secrets are set under Edge Functions, Secrets:
 
 - `BREVO_API_KEY` and `MAIL_FROM`: a key from Brevo and the sender address confirmed there. Works without a domain.
 - or `RESEND_API_KEY` and `RESULT_FROM`: Resend needs a verified domain to write to anyone but its own account holder.
+
+## Designs
+
+Six designs, each light and dark, chosen under Account. `js/theme.js` lists them and sets the choice before the page is drawn; `css/themes.css` has one block of colours and shapes per design. `css/glass.css` lies on top of all of them: floating bars and panels in the style of iOS 26, solid for people who asked their device for more contrast or less transparency.
+
+## AI tutor
+
+The Edge Function `tutor` passes a chat on to an AI service and streams the answer back. Only signed-in learners can use it, 60 questions a day each; the database counts them, and nothing they write is stored. It stays silent until this secret is set:
+
+- `AI_KEY`: a free key from console.groq.com
+
+Optional: `AI_URL` and `AI_MODELS` (names with commas, the next one is used when the first is busy) for any other service with the OpenAI chat format.

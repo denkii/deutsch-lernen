@@ -6,5 +6,8 @@ const files = {
   '@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-600-normal.woff2': 'fonts/barlow-600.woff2',
   '@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2': 'fonts/barlow-700.woff2',
   '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2': 'fonts/atkinson.woff2',
+  '@fontsource-variable/jost/files/jost-latin-wght-normal.woff2': 'fonts/jost.woff2',
+  '@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2': 'fonts/fredoka.woff2',
+  '@fontsource/zilla-slab/files/zilla-slab-latin-700-normal.woff2': 'fonts/zilla-700.woff2',
 }
 for (const [from, to] of Object.entries(files)) copyFileSync(`node_modules/${from}`, to)

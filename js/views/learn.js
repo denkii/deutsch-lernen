@@ -9,6 +9,7 @@ import { runner } from '../question.js'
 import { speak, hasVoice } from '../speech.js'
 import { stepsDone, nextStep as nextOf } from '../tasks.js'
 import { myTasks, weekGoal } from './tasks.js'
+import { openTutor, tutorAbout } from './tutor.js'
 
 const doneSteps = lesson => stepsDone(store.state.steps, lesson.id)
 export const levelPassed = level => (stepScore(`${level.id}/test`) ?? 0) >= 60
@@ -75,12 +76,13 @@ export function lessonView(id, step) {
     setStep(`${id}/${step}`, score); drawTabs()
     const next = STEPS[at + 1], done = doneSteps(lesson) === STEPS.length
     const link = next ? h('a', { class: 'btn', href: `#/lesson/${id}/${next[0]}` }, `Continue with ${next[1].toLowerCase()}`) : h('a', { class: 'btn', href: `#/test/lesson/${id}` }, 'Take the lesson test')
-    body.replaceChildren(h('div', { class: 'panel end' }, h('h2', { lang: 'de' }, done ? 'Lektion geschafft!' : score >= 80 ? 'Sehr gut!' : 'Geschafft!'), h('p', {}, text),
+    body.replaceChildren(h('div', { class: 'panel end' }, done && sign(lesson.title, lesson.en, { tag: 'p', cls: 'finish', done: true }), h('h2', { lang: 'de' }, done ? 'Lektion geschafft!' : score >= 80 ? 'Sehr gut!' : 'Geschafft!'), h('p', {}, text),
       h('div', { class: 'row' }, link, button('Repeat this step', draw, 'btn quiet'))))
     link.focus({ preventScroll: true }); scrollTo({ top: 0 })
   }
   const quiz = (questions, onEach) => { const box = h('div', { class: 'panel' }); runner(box, questions, { onEach, onDone: r => finish(r.score, `${r.right} of ${r.total} right at the first try.`) }); return box }
   const draw = () => body.replaceChildren(...PARTS[step](lesson, level, { finish, quiz, body }).filter(Boolean))
+  tutorAbout({ name: lesson.title, level: level.id, topic: `Lesson ${level.name} "${lesson.title}" (${lesson.en}), step: ${STEPS[at][1]}.\nGrammar of this lesson: ${lesson.grammar.t}. ${lesson.grammar.p.join(' ')}\nWords: ${lesson.words.map(w => w.split(' | ')[0]).join('; ')}`.slice(0, 1500) })
   drawTabs(); draw()
   return h('div', {}, h('a', { class: 'back', href: `#/level/${level.id}` }, icon('back'), `${level.name} lessons`), h('header', { class: 'lesson-head' }, de(lesson.title, 'h1'), h('p', { class: 'muted' }, lesson.en)), tabs, body)
 }
@@ -118,7 +120,7 @@ const PARTS = {
     return [h('h2', {}, g.t), g.p.map(t => h('p', {}, t)),
       h('div', { class: 'table', tabindex: '0', role: 'region', 'aria-label': g.t }, h('table', {}, h('thead', {}, h('tr', {}, g.tab[0].map(c => h('th', { scope: 'col' }, c)))), h('tbody', {}, g.tab.slice(1).map(r => h('tr', {}, r.map((c, i) => h(i ? 'td' : 'th', i ? {} : { scope: 'row' }, c))))))),
       h('ul', { class: 'examples' }, g.eg.map(([d, e]) => h('li', {}, speakIcon(d), h('div', {}, de(d, 'p'), h('p', { class: 'muted' }, e))))),
-      button('Got it', () => finish(100, 'Now try the grammar in a few exercises.'))].flat()
+      h('div', { class: 'row' }, button('Got it', () => finish(100, 'Now try the grammar in a few exercises.')), tutorBtn('Explain it differently', { as: 'ask', text: `Explain "${g.t}" in other, simpler words.`, sendNow: true }))].flat()
   },
   practice: (lesson, level, { quiz }) => [quiz(lesson.ex.map(q => toQuestion(q)))],
   reading: (lesson, level, { quiz }) => [textPanel(lesson.read.t, lesson.read.x), quiz(lesson.read.q.map(q => toQuestion(q)))],
@@ -127,7 +129,7 @@ const PARTS = {
   speaking(lesson, level, { finish }) {
     return [h('p', {}, 'Answer each question aloud, in full sentences. Speak slowly; nobody is listening but you.'), voiceNote(),
       h('ul', { class: 'examples' }, lesson.speak.p.map(p => h('li', {}, speakIcon(p), de(p, 'p')))), example(lesson.speak.m), h('p', { class: 'muted' }, 'Listen to the example, then say your own version again.'),
-      button('I have said it aloud', () => { if (stepScore(`${lesson.id}/speaking`) === undefined) addPoints(3); finish(100, 'Speaking a little every day helps most.') })]
+      h('div', { class: 'row' }, button('I have said it aloud', () => { if (stepScore(`${lesson.id}/speaking`) === undefined) addPoints(3); finish(100, 'Speaking a little every day helps most.') }), tutorBtn('Talk about it with the tutor', { as: 'talk', text: `Lass uns über das Thema „${lesson.title}“ sprechen. Du fängst an.`, sendNow: true }))]
   },
 }
 
@@ -138,6 +140,7 @@ export function audioPanel(lines, { transcript = true } = {}) {
     h('div', { class: 'row' }, listenBtn(lines, 'Play'), listenBtn(lines, 'Play slowly', 0.7)),
     (transcript || !hasVoice()) && h('details', {}, h('summary', {}, 'Show the text'), lines.map(l => h('p', { lang: 'de' }, h('strong', {}, l.slice(0, 2)), l.slice(2)))))
 }
+const tutorBtn = (label, what) => h('button', { type: 'button', class: 'btn quiet', onclick: () => openTutor(what) }, icon('chat'), label)
 const example = text => h('details', {}, h('summary', {}, 'Show an example answer'), de(text, 'p'), h('p', {}, listenBtn(text)))
 
 function writing(key, task, onDone) {
@@ -147,7 +150,7 @@ function writing(key, task, onDone) {
   const area = h('textarea', { rows: '9', lang: 'de', spellcheck: 'true', 'aria-label': 'Your text', oninput: e => { update(e.target.value); clearTimeout(timer); timer = setTimeout(() => setNote(key, area.value), 600) }, onblur: () => { if (area.value !== (store.state.notes[key]?.text ?? '')) setNote(key, area.value) } })
   area.value = store.state.notes[key]?.text ?? ''
   update(area.value)
-  return [de(task.de, 'h2', 'task'), h('p', {}, 'Write about these points, then tick what you have covered:'), h('ul', { class: 'checks' }, task.pts.map(p => h('li', {}, h('label', {}, h('input', { type: 'checkbox' }), p)))), area, count, example(task.m), done]
+  return [de(task.de, 'h2', 'task'), h('p', {}, 'Write about these points, then tick what you have covered:'), h('ul', { class: 'checks' }, task.pts.map(p => h('li', {}, h('label', {}, h('input', { type: 'checkbox' }), p)))), area, count, example(task.m), h('div', { class: 'row' }, done, h('button', { type: 'button', class: 'btn quiet', onclick: () => openTutor({ as: 'check', text: area.value }) }, icon('chat'), 'Check it with the tutor'))]
 }
 
 export function wordsView() {

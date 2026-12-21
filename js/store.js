@@ -175,6 +175,7 @@ export async function signOut() {
   await client.auth.signOut({ scope: 'local' })
   if (saved) dropLocal(user)
   dropLocal(`work:${user}`)
+  dropLocal(`chat:${user}`)
   if (store.user) leave()
   return saved
 }

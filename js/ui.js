@@ -17,7 +17,7 @@ const PATHS = {
   sound: 'M4 9v6h4l5 4V5L8 9H4zm12-1a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13',
   learn: 'M4 20h16M7 20V9M17 20V9M3 4h18v6H3z', words: 'M4 5h13v14H4zM8 5V3h12v13h-3M8 10h5M8 14h5',
   tests: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3', progress: 'M4 20V12M10 20V5M16 20v-9M21 20H3',
-  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', back: 'M15 5l-7 7 7 7', ok: 'M5 13l4 4L19 7', no: 'M6 6l12 12M18 6L6 18',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0', back: 'M15 5l-7 7 7 7', chat: 'M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5', send: 'M12 19V5M6 11l6-6 6 6', stop: 'M7 7h10v10H7z', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5', spark: 'M12 3l2 6 6 3-6 2-2 7-2-7-6-2 6-3z', ok: 'M5 13l4 4L19 7', no: 'M6 6l12 12M18 6L6 18',
 }
 export function icon(name) {
   const ns = 'http://www.w3.org/2000/svg'

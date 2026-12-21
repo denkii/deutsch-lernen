@@ -80,5 +80,5 @@ export function taskView(id) {
   const ready = () => { send.disabled = !area.value.trim() }
   ready()
   return h('div', {}, top, head, review(t), state === 'waiting' && h('p', {}, `Handed in on ${date(t.handed_at)}. You can still change it until it is corrected.`),
-    h('div', { class: 'panel' }, area, h('p', { class: 'muted' }, 'When you hand this in, the person who gave you the task can read it. Your other texts and notes stay private.'), send, status))
+    h('div', { class: 'panel' }, area, h('p', { class: 'muted' }, 'When you hand this in, the person who gave you the task can read it. They may let the AI tutor suggest corrections. Your other texts and notes stay private.'), send, status))
 }

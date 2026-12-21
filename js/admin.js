@@ -10,11 +10,17 @@ export async function isAdmin() {
   return !error && data === true
 }
 export const learners = async () => got(await db().rpc('learner_overview'))
+// Word levels, points per part of each test, and how often the tutor was asked this week.
+export const learnerDetail = async id => got(await db().rpc('learner_detail', { p_id: id }))
+
+export const getNote = async id => got(await db().from('learner_notes').select('text').eq('user_id', id).maybeSingle())?.text ?? ''
+export const saveNote = async (id, text) => got(text ? await db().from('learner_notes').upsert({ user_id: id, text }) : await db().from('learner_notes').delete().eq('user_id', id))
+
 export const allTasks = async () => got(await db().from('tasks').select('*').order('created_at', { ascending: false }).limit(1000))
 export const oneTask = async id => got(await db().from('tasks').select('*').eq('id', id).maybeSingle())
 export const addTasks = async rows => got(await db().from('tasks').insert(rows).select('id')).map(r => r.id)
 export const changeTask = async (id, { title, note, due }) => got(await db().from('tasks').update({ title, note, due }).eq('id', id))
-export const deleteTask = async id => got(await db().from('tasks').delete().eq('id', id))
+export const deleteTasks = async ids => got(await db().from('tasks').delete().in('id', ids))
 export const reviewTask = async (id, { corrected, comment, rating }) => {
   if (got(await db().rpc('review_task', { p_id: id, p_corrected: corrected, p_comment: comment, p_rating: rating })) !== true) throw new Error('refused')
 }
@@ -27,8 +33,8 @@ export const saveList = async (id, list) => got(id ? await db().from('word_lists
 export const deleteList = async id => got(await db().from('word_lists').delete().eq('id', id))
 
 // "sent", or the reason why not: not_configured, mail_failed, offline
-export async function mailTasks(ids) {
-  const { data, error } = await db().functions.invoke('notify-task', { body: { ids } })
+export async function mailTasks(ids, remind = false) {
+  const { data, error } = await db().functions.invoke('notify-task', { body: { ids, remind } })
   if (!error) return data.code
   const body = await error.context?.json?.().catch(() => null)
   return body?.code ?? 'offline'

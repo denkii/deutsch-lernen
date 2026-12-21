@@ -4,6 +4,7 @@ import { isRight, showAnswer } from './quiz.js'
 import { diffWords } from './check.js'
 import { speak } from './speech.js'
 import { addPoints } from './store.js'
+import { openTutor } from './views/tutor.js'
 
 const ASK = { gap: 'Fill the gap.', order: 'Put the words in order.', type: 'Write it in German.', dict: 'Listen and write what you hear.', tf: 'Richtig oder falsch? (true or false)' }
 const englishPrompt = q => q.type === 'order' || q.type === 'type' || (q.wordId && q.ask?.startsWith('How'))
@@ -85,7 +86,8 @@ export function runner(box, questions, { onEach, onDone, points = true }) {
       foot.replaceChildren(h('div', { class: `feedback ${ok ? 'ok' : 'no'}` },
         h('p', { class: 'verdict' }, icon(ok ? 'ok' : 'no'), ok ? de('Richtig!') : 'Not quite. The answer is:'),
         solution(q, given, ok), q.why && h('p', { class: 'why' }, q.why),
-        h('div', { class: 'row' }, go, (q.say || ['order', 'type', 'dict'].includes(q.type)) && h('button', { type: 'button', class: 'btn quiet', onclick: () => speak(q.say ?? q.answer) }, icon('sound'), 'Listen'))))
+        h('div', { class: 'row' }, go, (q.say || ['order', 'type', 'dict'].includes(q.type)) && h('button', { type: 'button', class: 'btn quiet', onclick: () => speak(q.say ?? q.answer) }, icon('sound'), 'Listen'),
+          !ok && h('button', { type: 'button', class: 'btn quiet', onclick: () => openTutor({ as: 'ask', sendNow: true, text: `Exercise: "${q.prompt || 'dictation'}"\nI answered: "${showAnswer(q, given)}"\nRight: "${showAnswer(q, q.answer)}"\nWhy is my answer wrong?` }) }, icon('chat'), 'Explain'))))
       progress.replaceWith(progress = bar(done, questions.length, 'Questions done'))
       go.focus({ preventScroll: true }); foot.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     }

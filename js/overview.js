@@ -21,6 +21,7 @@ export function learner(row, today = new Date()) {
     words: row.words ?? 0,
     passed: tests.filter(t => t.passed).length,
     steps: st.steps,
+    days: st.days,
     tests,
   }
 }
