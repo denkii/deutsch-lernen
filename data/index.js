@@ -1,11 +1,14 @@
 import a1 from './a1.js'
+import a1Part2 from './a1-part2.js'
+import a1Part3 from './a1-part3.js'
 import a2 from './a2.js'
 import b1 from './b1.js'
 import b2 from './b2.js'
 import c1 from './c1.js'
 import c2 from './c2.js'
 
-export const levels = [a1, a2, b1, b2, c1, c2]
+const more = (level, ...parts) => ({ ...level, lessons: [...level.lessons, ...parts.flat()] })
+export const levels = [more(a1, a1Part2, a1Part3), a2, b1, b2, c1, c2]
 export const levelById = id => levels.find(l => l.id === id)
 export const lessonById = id => levels.flatMap(l => l.lessons).find(l => l.id === id)
 

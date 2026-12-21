@@ -44,6 +44,34 @@
 [data-theme=lebkuchen] .sign:not(.side) { box-shadow: none; outline: 3px dashed #fff; outline-offset: -10px; } [data-theme=lebkuchen] .sign.hero { margin-bottom: 1.75rem; padding-block: 2.25rem; }
 [data-theme=lebkuchen] .sign.hero::before, [data-theme=lebkuchen] .scene .row { border-color: transparent; }
 [data-theme=lebkuchen] .sign:focus-visible { outline: 3px solid var(--der); outline-offset: 2px; }
+[data-theme=biergarten] { --display: Barlow, 'Arial Narrow', sans-serif; --r: 12px; --r-sign: 12px; --r-btn: 12px; --sky: #e9f2f9; --ink: #10263a; --soft: #48606f; --line: #bcd2e2; --sign: #1c67ab; --sign-ink: #fff; --edge: #1c67ab; --data: #1c67ab; --strike: #e23b2e;
+  --raute: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48'%3E%3Cpath d='M14 0l14 24-14 24L0 24z' fill='%2386bfe8'/%3E%3C/svg%3E"); }
+[data-theme=biergarten][data-dark] { --sky: #0e1b27; --paper: #182a3a; --ink: #ecf4fa; --soft: #a3b8c8; --line: #33495b; --sign: #1f6fb8; --edge: #1f6fb8; --data: #72b4ea; }
+[data-theme=biergarten] .sign.hero { margin: 4.25rem auto 1.75rem; border-radius: 0 0 12px 12px; }
+[data-theme=biergarten] .sign.hero::before { inset: -3rem 0 auto; height: 3rem; border: 0; border-radius: 12px 12px 0 0; background: var(--raute) center / 28px 48px, #fff; }
+[data-theme=biergarten] .scene .row { border-color: transparent; }
+
+[data-theme=fachwerk] { --display: 'Zilla Slab', Georgia, serif; --r: 4px; --r-sign: 3px; --r-btn: 4px; --sky: #ebeeec; --ink: #251a14; --soft: #5f534c; --line: #cbcdc8; --sign: #5b3a29; --sign-ink: #fff; --edge: #5b3a29; --data: #8a4a2b; --strike: #e0304a; --beam: #5b3a29; }
+[data-theme=fachwerk][data-dark] { --sky: #191411; --paper: #2a221d; --ink: #f4eee9; --soft: #bfb1a7; --line: #51443b; --sign: #75503b; --edge: #75503b; --data: #dd9f7c; --beam: #6b4a37; }
+[data-theme=fachwerk] .scene { border: solid var(--beam); border-width: .7rem .7rem 0; padding: 1rem .9rem .5rem; margin-inline: -.75rem; background: linear-gradient(to bottom right, transparent calc(50% - .3rem), var(--beam) calc(50% - .3rem) calc(50% + .3rem), transparent calc(50% + .3rem)) 100% 0 / 3.6rem 3.6rem no-repeat, linear-gradient(to bottom left, transparent calc(50% - .3rem), var(--beam) calc(50% - .3rem) calc(50% + .3rem), transparent calc(50% + .3rem)) 0 0 / 3.6rem 3.6rem no-repeat, var(--paper); }
+[data-theme=fachwerk] .scene > h1 { padding: .3rem 2.6rem 0; min-height: 3.2rem; }
+[data-theme=fachwerk] .sign.hero { margin-bottom: 1.75rem; } [data-theme=fachwerk] .scene .row { border-color: transparent; }
+[data-theme=fachwerk] .sign.hero::before { left: 8%; right: 8%; top: calc(100% - .55rem); height: 1.35rem; border: 0; background: radial-gradient(circle, #d92b45 .42rem, transparent .46rem) 0 0 / 1.3rem 1rem repeat-x, radial-gradient(circle, #2f7a45 .4rem, transparent .44rem) .65rem .4rem / 1.3rem 1rem repeat-x; }
+
+[data-theme=nachtzug] { --display: Jost, Futura, sans-serif; --r: 14px; --r-sign: 26px 26px 8px 8px; --r-btn: 99px; --sky: #e8e9f2; --ink: #171a38; --soft: #535873; --line: #c6c9dc; --sign: #1e2558; --sign-ink: #ffd980; --edge: #1e2558; --data: #3a4596; --strike: #ff6f61; }
+[data-theme=nachtzug][data-dark] { --sky: #0b0e22; --paper: #171b38; --ink: #eceefb; --soft: #a9aecd; --line: #363c66; --sign: #2a3375; --edge: #2a3375; --data: #9aa5f4; }
+[data-theme=nachtzug] .sign.hero { padding-top: 4.6rem; margin-bottom: 2.25rem; }
+[data-theme=nachtzug] .sign.hero::before { inset: 1.5rem 1.5rem auto; height: 2.3rem; border: 0; background: linear-gradient(90deg, #ffd980 0 calc(100% - .6rem), transparent 0) 0 0 / calc((100% + .6rem) / 5) 100% repeat-x; border-radius: 6px; }
+[data-theme=nachtzug] .sign.hero::after { content: ''; position: absolute; inset: auto 1.5rem -.75rem; height: .75rem; background: radial-gradient(circle at 50% 0, var(--soft) .7rem, transparent .75rem) 0 0 / 25% 100% repeat-x; }
+[data-theme=nachtzug] .scene .row { border-color: transparent; }
+
+[data-theme=alpen] { --display: Barlow, 'Arial Narrow', sans-serif; --r: 16px; --r-sign: 16px; --r-btn: 99px; --sky: #edeef6; --ink: #261a35; --soft: #5e5470; --line: #cfcadd; --sign: #9c2c55; --sign-ink: #fff; --edge: #9c2c55; --data: #9c2c55; --strike: #ffb03a; 
+  --berge: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 480 122%27 preserveAspectRatio=%27xMidYMax slice%27%3E%3Cpath fill=%27%23fbd3c0%27 d=%27M0 0h480v122H0z%27/%3E%3Ccircle cx=%27372%27 cy=%2740%27 r=%2720%27 fill=%27%23fff1d6%27/%3E%3Cpath fill=%27%23e6a3ad%27 d=%27M0 92l60-38 48 24 62-50 54 44 60-34 70 48 58-30 68 34v32H0z%27/%3E%3Cpath fill=%27%23b0668f%27 d=%27M0 122V98l70-22 60 20L206 18l52 58 34-22 66 46 52-22 70 26v18z%27/%3E%3Cpath fill=%27%23fff3ef%27 d=%27M206 18l-31 32 14-4 12 9 10-12 13 10 13 2z%27/%3E%3Cpath fill=%27%236f3f6c%27 d=%27M0 122v-12l90-10 110 14 120-12 160 10v10z%27/%3E%3C/svg%3E"); }
+[data-theme=alpen][data-dark] { --sky: #16111f; --paper: #241c32; --ink: #f4effb; --soft: #b8adca; --line: #453a59; --sign: #ab3562; --edge: #ab3562; --data: #f08db0; 
+  --berge: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 480 122%27 preserveAspectRatio=%27xMidYMax slice%27%3E%3Cpath fill=%27%234a2a55%27 d=%27M0 0h480v122H0z%27/%3E%3Ccircle cx=%27372%27 cy=%2740%27 r=%2720%27 fill=%27%23ffd9a8%27/%3E%3Cpath fill=%27%237a3d63%27 d=%27M0 92l60-38 48 24 62-50 54 44 60-34 70 48 58-30 68 34v32H0z%27/%3E%3Cpath fill=%27%23542c57%27 d=%27M0 122V98l70-22 60 20L206 18l52 58 34-22 66 46 52-22 70 26v18z%27/%3E%3Cpath fill=%27%23f4b9c0%27 d=%27M206 18l-31 32 14-4 12 9 10-12 13 10 13 2z%27/%3E%3Cpath fill=%27%2333203f%27 d=%27M0 122v-12l90-10 110 14 120-12 160 10v10z%27/%3E%3C/svg%3E"); }
+[data-theme=alpen] .sign.hero { margin: 7.5rem auto 1.75rem; }
+[data-theme=alpen] .sign.hero::before { inset: -6.6rem 0 auto; height: 7.6rem; z-index: -1; border: 0; border-radius: 16px 16px 0 0; background: var(--berge) center bottom / cover; }
+[data-theme=alpen] .scene .row { border-color: transparent; } [data-theme=alpen] .scene { isolation: isolate; }
 [data-dark]:not([data-theme=bauhaus]) .btn:not(.quiet) { border-color: transparent; }
 
 /* choosing a design */
@@ -58,5 +86,5 @@
 .pick { display: flex; width: 100%; background: var(--sky); border-radius: var(--r-btn); padding: .25rem; } .form fieldset .pick label { flex: 1; justify-content: center; position: relative; border-radius: var(--r-btn); min-height: 2.5rem; cursor: pointer; text-align: center; }
 .pick input { position: absolute; opacity: 0; } .pick label:has(:checked) { background: var(--ink); color: var(--sky); font-weight: 700; } .pick label:has(:focus-visible) { outline: 3px solid var(--der); }
 @media (min-width: 46rem) { .looks { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 45.99rem) { [data-theme=ubahn] .scene, [data-theme=bauhaus] .scene { margin-top: -1.25rem; } }
-[data-theme=bauhaus] .scene .list { background: var(--sky); }
+@media (max-width: 45.99rem) { [data-theme=ubahn] .scene, [data-theme=bauhaus] .scene, [data-theme=fachwerk] .scene { margin-top: -1.25rem; } }
+[data-theme=bauhaus] .scene .list, [data-theme=fachwerk] .scene .list { background: var(--sky); }

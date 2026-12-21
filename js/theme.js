@@ -9,6 +9,10 @@
     bauhaus: ['Bauhaus', 'Circle, square, triangle: Weimar, 1923', '#d3202a'],
     nordsee: ['Nordsee', 'A striped beach chair by the North Sea', '#0d6678'],
     lebkuchen: ['Lebkuchenherz', 'Pink sugar icing from the funfair', '#f7a3cb'],
+    biergarten: ['Biergarten', 'White and blue diamonds under the chestnut trees', '#1c67ab'],
+    fachwerk: ['Fachwerk', 'Dark beams, white walls and geraniums at the window', '#5b3a29'],
+    nachtzug: ['Nachtzug', 'Lit windows of a sleeper train to Vienna', '#1e2558'],
+    alpen: ['Alpenglühen', 'The last pink light on the mountains', '#9c2c55'],
   }
   let look = {}
   try { look = JSON.parse(localStorage.getItem(KEY)) || {} } catch { /* first visit, or storage is blocked */ }

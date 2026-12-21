@@ -4,7 +4,7 @@ import { STEPS, levels, levelById, lessonById, wordsOf, wordById, listWords, pla
 import { store, setStep, stepScore, reviewWord, setNote, setProfile, addPoints } from '../store.js'
 import { pointsOn, streak, dayKey } from '../state.js'
 import { due } from '../srs.js'
-import { toQuestion, wordQuestions, reviewQuestion, suggestLevel } from '../quiz.js'
+import { toQuestion, wordQuestions, reviewQuestion, wordGroups, suggestLevel } from '../quiz.js'
 import { runner } from '../question.js'
 import { speak, hasVoice } from '../speech.js'
 import { stepsDone, nextStep as nextOf } from '../tasks.js'
@@ -108,12 +108,28 @@ export function listView(id) {
 }
 
 const PARTS = {
-  words(lesson, level, { quiz, body }) {
-    const words = wordsOf(lesson)
-    const start = () => body.replaceChildren(quiz(wordQuestions(lesson, level), (q, ok) => reviewWord(q.wordId, ok)))
-    return [h('p', {}, 'Listen to each word and say it aloud. Then practise: every word goes into your word trainer.'), voiceNote(),
-      wordTable(words),
-      button('Practise these words', start)].flat()
+  words(lesson, level, { finish }) {
+    const words = wordsOf(lesson), groups = wordGroups(words), card = w => store.state.cards[w.id]
+    const learned = g => g.every(card), open = () => groups.findIndex(g => !learned(g))
+    const box = h('div', {}), many = groups.length > 1
+    const show = at => {
+      const pick = many && h('nav', { class: 'chips', 'aria-label': 'Word groups' }, groups.map((g, i) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(i === at), onclick: () => show(i) }, learned(g) && icon('ok'), `Group ${i + 1}`, learned(g) && h('span', { class: 'sr' }, ' (learned)'))))
+      box.replaceChildren(...[h('p', {}, many ? `${words.length} words in ${groups.length} groups. One group a day is a good pace. Listen to each word, say it aloud, then practise.` : 'Listen to each word and say it aloud. Then practise: every word goes into your word trainer.'), voiceNote(), pick, ...wordTable(groups[at]),
+        button(many ? `Practise group ${at + 1}` : 'Practise these words', () => practise(at))].filter(Boolean))
+    }
+    const practise = at => {
+      const panel = h('div', { class: 'panel' })
+      box.replaceChildren(panel); scrollTo({ top: 0 })
+      runner(panel, wordQuestions(lesson, level, Math.random, groups[at]), { onEach: (q, ok) => reviewWord(q.wordId, ok), onDone: r => {
+        const next = open(), text = `${r.right} of ${r.total} right at the first try.`
+        if (next < 0) return finish(many ? Math.round((words.filter(w => card(w).box > 0).length / words.length) * 100) : r.score, text)
+        const go = button(`Continue with group ${next + 1}`, () => { show(next); scrollTo({ top: 0 }) })
+        panel.replaceChildren(h('h2', { lang: 'de' }, 'Gut gemacht!'), h('p', {}, `${text} The words are now in your word trainer.`), h('div', { class: 'row' }, go, h('a', { class: 'btn quiet', href: '#/' }, 'Enough for today')))
+        go.focus({ preventScroll: true })
+      } })
+    }
+    show(Math.max(0, open()))
+    return [box]
   },
   grammar(lesson, level, { finish }) {
     const g = lesson.grammar

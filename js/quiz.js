@@ -49,6 +49,12 @@ export function wordQuestions(lesson, level, rnd = Math.random, words = wordsOf(
   return shuffle(words, rnd).map((w, i) => (i % 3 === 2 && single(w) ? articleQ(w) : meaningQ(w, pool, i % 3 === 1, rnd)))
 }
 
+// Long word lists are learned in groups of about 13.
+export function wordGroups(words, size = 13) {
+  const n = words.length <= size * 1.5 ? 1 : Math.ceil(words.length / size)
+  return Array.from({ length: n }, (_, i) => words.slice(Math.round((i * words.length) / n), Math.round(((i + 1) * words.length) / n)))
+}
+
 export function reviewQuestion(w, level, box, rnd = Math.random) {
   if (box >= 3) return typeQ(w)
   if (box === 2 && single(w)) return articleQ(w)

@@ -22,9 +22,9 @@ function checkText(part, where) {
   for (const q of part.q) checkQuestion(q, where)
 }
 
-test('six levels, A1 with 12 lessons and the others with 6', () => {
+test('six levels with all their lessons', () => {
   assert.deepEqual(levels.map(l => l.name), ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'])
-  assert.deepEqual(levels.map(l => l.lessons.length), [12, 6, 6, 6, 6, 6])
+  assert.deepEqual(levels.map(l => l.lessons.length), [24, 6, 6, 6, 6, 6])
 })
 
 for (const level of levels) {
