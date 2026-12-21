@@ -12,7 +12,9 @@ load()
 synth?.addEventListener?.('voiceschanged', () => { load(); if (voices.length) document.querySelectorAll('.voice-note').forEach(n => n.remove()) })
 
 export const hasVoice = () => { if (!voices.length) load(); return voices.length > 0 }
-export function stop() { run++; synth?.cancel() }
+let clip = null
+export function stop() { run++; synth?.cancel(); clip?.pause() }
+export function playUrl(url) { stop(); clip = new Audio(url); return clip.play() }
 
 const SPEAKERS = ['A', 'B', 'C']
 function say(text, speaker, rate) {

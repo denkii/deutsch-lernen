@@ -32,6 +32,15 @@ export const allLists = async () => got(await db().from('word_lists').select('*'
 export const saveList = async (id, list) => got(id ? await db().from('word_lists').update(list).eq('id', id) : await db().from('word_lists').insert(list))
 export const deleteList = async id => got(await db().from('word_lists').delete().eq('id', id))
 
+// Lessons an admin wrote, duels, and which emails this admin wants
+export const allOwn = async () => got(await db().from('own_lessons').select('*').order('created_at', { ascending: false }))
+export const saveOwn = async (id, lesson) => got(id ? await db().from('own_lessons').update(lesson).eq('id', id) : await db().from('own_lessons').insert(lesson))
+export const deleteOwn = async id => got(await db().from('own_lessons').delete().eq('id', id))
+export const getRival = async id => got(await db().from('duels').select('rival_id').eq('user_id', id).maybeSingle())?.rival_id ?? null
+export const setRival = async (id, rival) => got(rival ? await db().from('duels').upsert({ user_id: id, rival_id: rival }) : await db().from('duels').delete().eq('user_id', id))
+export const mailChoice = async () => got(await db().from('admin_mail').select('news,weekly').eq('user_id', store.user.id).maybeSingle()) ?? { news: true, weekly: true }
+export const setMailChoice = async choice => got(await db().from('admin_mail').upsert({ user_id: store.user.id, ...choice }))
+
 // "sent", or the reason why not: not_configured, mail_failed, offline
 export async function mailTasks(ids, remind = false) {
   const { data, error } = await db().functions.invoke('notify-task', { body: { ids, remind } })

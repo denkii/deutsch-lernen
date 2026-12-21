@@ -4,6 +4,9 @@ import { dayKey, pointsOn } from './state.js'
 
 export const RATINGS = { great: 'Sehr gut!', good: 'Gut gemacht!', again: 'Please try again' }
 
+// Texts and recordings are judged by a person, everything else ticks itself off.
+export const byHand = task => task.kind === 'text' || task.kind === 'voice'
+
 export const stepsDone = (steps, lessonId) => STEPS.filter(([s]) => steps[`${lessonId}/${s}`]).length
 export const nextStep = (steps, lessonId) => STEPS.find(([s]) => !steps[`${lessonId}/${s}`])?.[0] ?? 'words'
 
@@ -23,13 +26,16 @@ export function progressOf(task, state, lists = []) {
   } else if (task.kind === 'list') {
     const list = lists.find(l => l.id === task.list_id), words = list ? listWords(list) : []
     max = words.length || 1; n = words.filter(w => touched(w.id)).length
+  } else if (task.kind === 'own') {
+    const mark = state.marks?.[`own:${task.own_id}`]
+    if (mark && mark.t >= since) { n = 1; score = mark.n }
   }
   return { n, max, done: n >= max, score }
 }
 
 // open, waiting (handed in, not looked at yet), again (sent back) or done
 export function taskState(task, state, lists) {
-  if (task.kind !== 'text') return task.done_at || (state && progressOf(task, state, lists).done) ? 'done' : 'open'
+  if (!byHand(task)) return task.done_at || (state && progressOf(task, state, lists).done) ? 'done' : 'open'
   if (task.rating) return task.rating === 'again' ? 'again' : 'done'
   return task.handed_at ? 'waiting' : 'open'
 }
@@ -49,12 +55,14 @@ export function taskHref(task, state) {
   if (task.kind === 'test') return `#/test/${task.ref.includes('-') ? 'lesson' : 'level'}/${task.ref}`
   if (task.kind === 'words') return '#/words'
   if (task.kind === 'list') return `#/list/${task.list_id}`
+  if (task.kind === 'own') return `#/own/${task.own_id}`
   return `#/task/${task.id}`
 }
 
 export function taskTitle(kind, ref, list) {
   if (kind === 'words') return `Practise ${ref} words`
   if (kind === 'list') return `Learn the words: ${list.title}`
+  if (kind === 'own') return `Lesson: ${list.title}`
   const lesson = lessonById(ref), level = levelById(ref.slice(0, 2))
   if (kind === 'test') return lesson ? `Test ${level.name}: ${lesson.title}` : `Level test ${level.name}`
   return `Lesson ${level.name}: ${lesson.title}`
@@ -73,6 +81,19 @@ export function parseList(text) {
   }
   return { words, bad }
 }
+// One question per line: question | right answer | wrong answer. "richtig" or "falsch" alone make it true or false.
+export function parseQuestions(text) {
+  const questions = [], bad = []
+  for (const line of text.split('\n').map(l => l.trim()).filter(Boolean)) {
+    const [q, ...a] = line.split('|').map(s => s.trim()).filter(Boolean)
+    const single = a.length === 1 && /^(richtig|falsch)$/i.test(a[0])
+    if (!q || (a.length < 2 && !single) || a.length > 5 || new Set(a).size < a.length) bad.push(line)
+    else questions.push({ q, a: single ? [a[0].toLowerCase()] : a })
+  }
+  return { questions, bad }
+}
+export const questionsText = list => list.map(({ q, a }) => [q, ...a].join(' | ')).join('\n')
+export const ownQuestion = ({ q, a }) => (a.length === 1 ? ['tf', q, a[0] === 'richtig', ''] : ['mc', q, a, ''])
 export const listText = words => words.map(w => [w.de, w.en, w.example].filter(Boolean).join(' | ')).join('\n')
 
 export function lastDays(state, n, today = new Date()) {

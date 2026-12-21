@@ -1,7 +1,7 @@
 // Everything about one learner, on six short pages.
 import { h, de, button, date, toast, bar, word } from '../ui.js'
 import { STEPS, levels } from '../../data/index.js'
-import { learnerDetail, setGoal, getNote, saveNote } from '../admin.js'
+import { learnerDetail, setGoal, getNote, saveNote, getRival, setRival } from '../admin.js'
 import { concerns, skills, wordStats, calendar, lastActive, ago, average } from '../insights.js'
 import { bars, heat, parts, table } from '../charts.js'
 import { admin, back, loaded, everything, taskRow } from './admin.js'
@@ -12,18 +12,27 @@ const PAGES = [['', 'Overview'], ['lessons', 'Lessons'], ['words', 'Words'], ['t
 
 export function learnerView(id, page = '') {
   if (!PAGES.some(([p]) => p === page)) return null
-  const get = () => Promise.all([everything(), learnerDetail(id), getNote(id)])
-  return admin('Learners', back('#/admin/people', 'Learners'), loaded(`person/${id}`, get, ([[list, tasks], detail, note], reload) => {
+  const get = () => Promise.all([everything(), learnerDetail(id), getNote(id), getRival(id)])
+  return admin('Learners', back('#/admin/people', 'Learners'), loaded(`person/${id}`, get, ([[list, tasks], detail, note, rival], reload) => {
     const l = list.find(x => x.id === id)
     if (!l) return h('div', { class: 'panel' }, h('h1', {}, 'This account no longer exists'))
     return [h('div', { class: 'admin-head' }, h('div', {}, h('h1', {}, l.name), h('p', { class: 'muted' }, [l.name !== l.email && l.email, `level ${l.level}`, `last active: ${ago(lastActive(l)).toLowerCase()}`].filter(Boolean).join(', '))), h('div', { class: 'row' }, h('a', { class: 'btn', href: `#/admin/new/${id}` }, 'Give a task'))),
       h('nav', { class: 'steps', 'aria-label': 'About this learner' }, PAGES.map(([p, name]) => h('a', { href: `#/admin/person/${id}${p && `/${p}`}`, 'aria-current': p === page ? 'page' : undefined }, name))),
-      VIEWS[page]({ l, detail, note, mine: tasks.filter(t => t.user_id === id), reload })]
+      VIEWS[page]({ l, detail, note, rival, list, mine: tasks.filter(t => t.user_id === id), reload })]
   }))
 }
 
+// Two people compare their points of the week.
+function duelForm(l, rival, list, reload) {
+  const others = list.filter(x => x.id !== l.id), pick = h('select', { name: 'rival' }, h('option', { value: '' }, 'Nobody'), others.map(x => h('option', { value: x.id, selected: x.id === rival }, x.name)))
+  return h('form', { class: 'panel form', onsubmit: async e => {
+    e.preventDefault()
+    try { await setRival(l.id, pick.value); toast(pick.value ? 'Duel started' : 'Duel ended'); reload() } catch { toast('Not saved. Check the connection and try again.') }
+  } }, h('h2', {}, 'Duel'), h('p', {}, `${l.name} and the other person see each other’s first name and points of the week on their start page.`), h('label', {}, 'Compete with', pick), h('button', { class: 'btn quiet' }, 'Save duel'))
+}
+
 const VIEWS = {
-  ''({ l, detail, mine, reload }) {
+  ''({ l, detail, mine, rival, list, reload }) {
     const worries = concerns(l, mine)
     const input = h('input', { type: 'number', name: 'goal', min: '0', max: '2000', step: '1', inputmode: 'numeric', value: l.goal ? String(l.goal) : '' })
     const goal = h('form', { class: 'panel form', onsubmit: async e => {
@@ -33,7 +42,7 @@ const VIEWS = {
     h('label', {}, 'Points per week, empty for no goal', input), h('button', { class: 'btn quiet' }, 'Save goal'))
     return [worries.length > 0 && h('div', { class: 'note' }, h('strong', {}, 'Worth a look: '), worries.join('. '), '.'),
       facts([['Points this week', l.week], ['Points in total', l.points], ['Days in a row', l.streak], ['Words collected', l.words], ['Tests passed', `${l.passed} of ${l.tests.length}`], ['Test average', l.tests.length ? `${average(l.tests.map(t => t.score).filter(Number.isFinite)) ?? 0} %` : '–'], ['Open tasks', mine.filter(t => !t.done_at && !t.handed_at).length], ['Tutor questions, 7 days', detail.tutor ?? 0]]),
-      h('section', { class: 'panel' }, h('h2', {}, 'Practice in the last half year'), heat(calendar(l))), goal]
+      h('section', { class: 'panel' }, h('h2', {}, 'Practice in the last half year'), heat(calendar(l))), goal, duelForm(l, rival, list, reload)]
   },
   lessons({ l }) {
     const started = level => level.lessons.some(x => STEPS.some(([s]) => l.steps[`${x.id}/${s}`])) || l.steps[`${level.id}/test`]

@@ -10,6 +10,8 @@ import { speak, hasVoice } from '../speech.js'
 import { stepsDone, nextStep as nextOf } from '../tasks.js'
 import { myTasks, weekGoal } from './tasks.js'
 import { planCard, lessonSay } from './speak.js'
+import { ownCards, duelCard } from './own.js'
+import { playWord, prepare } from '../voice.js'
 import { openTutor, tutorAbout } from './tutor.js'
 
 const doneSteps = lesson => stepsDone(store.state.steps, lesson.id)
@@ -17,7 +19,7 @@ export const levelPassed = level => (stepScore(`${level.id}/test`) ?? 0) >= 60
 const levelOf = lesson => levelById(lesson.id.slice(0, 2))
 const go = path => { location.hash = path }
 const listenBtn = (text, label = 'Listen', rate) => h('button', { type: 'button', class: 'btn quiet', onclick: () => speak(text, rate) }, icon('sound'), label)
-const speakIcon = text => h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Listen: ${text}`, onclick: () => speak(text) }, icon('sound'))
+const speakIcon = (text, w = {}) => h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Listen: ${text}`, onclick: () => playWord(w, () => speak(text)) }, icon('sound'))
 const voiceNote = () => (hasVoice() ? null : h('p', { class: 'note voice-note' }, 'This device has no German voice yet. Add one in its language or text-to-speech settings to hear the texts.'))
 
 function nextLesson(level) { return level.lessons.find(l => doneSteps(l) < STEPS.length) }
@@ -41,7 +43,7 @@ export function home() {
         : sign(level.name, levelPassed(level) ? 'Level finished. Choose the next one below.' : 'All lessons done. Time for the level test.', { cls: 'hero', href: levelPassed(level) ? '#/' : `#/test/level/${level.id}` }),
       h('div', { class: 'row centre' }, lesson && h('a', { class: 'btn', href: `#/lesson/${lesson.id}/${nextStep(lesson)}` }, doneSteps(lesson) ? 'Continue lesson' : 'Start lesson'),
         !started && h('a', { class: 'btn quiet', href: '#/placement' }, 'Find my level'))),
-    planCard(),
+    planCard(), duelCard(), ownCards(),
     h('section', { class: 'today' },
       h('div', {}, h('p', {}, h('strong', {}, `${today} of ${goal}`), ' points today'), bar(today, goal, 'Points today'), h('p', { class: 'muted' }, days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'One right answer is one point.'), weekGoal()),
       h('div', {}, h('p', {}, h('strong', {}, String(waiting)), waiting === 1 ? ' word to review' : ' words to review'), waiting ? h('a', { class: 'btn quiet', href: '#/words' }, 'Review words') : h('p', { class: 'muted' }, 'Words you learn come back here when it is time to repeat them.'))),
@@ -90,8 +92,8 @@ export function lessonView(id, step) {
   return h('div', {}, h('a', { class: 'back', href: `#/level/${level.id}` }, icon('back'), `${level.name} lessons`), h('header', { class: 'lesson-head' }, de(lesson.title, 'h1'), h('p', { class: 'muted' }, lesson.en)), tabs, body)
 }
 
-const wordTable = words => [h('p', { class: 'legend' }, ['der', 'die', 'das'].map(a => h('span', { lang: 'de', class: `g-${a}` }, a)), ' Each gender has its own colour.'),
-  h('ul', { class: 'words' }, words.map(w => h('li', {}, speakIcon(w.de), h('div', {}, h('p', {}, word(w), h('span', { class: 'muted' }, ` ${pluralText(w)}`)), h('p', {}, w.en), w.example && de(w.example, 'p', 'example')))))]
+export const wordTable = words => prepare(words) ?? [h('p', { class: 'legend' }, ['der', 'die', 'das'].map(a => h('span', { lang: 'de', class: `g-${a}` }, a)), ' Each gender has its own colour.'),
+  h('ul', { class: 'words' }, words.map(w => h('li', {}, speakIcon(w.de, w), h('div', {}, h('p', {}, word(w), h('span', { class: 'muted' }, ` ${pluralText(w)}`)), h('p', {}, w.en), w.example && de(w.example, 'p', 'example')))))]
 
 // A word list somebody made for the learner; its words join the word trainer.
 export function listView(id) {

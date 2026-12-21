@@ -10,6 +10,8 @@ import { newTaskView, copyTaskView, tasksListView, checkView, listsView, listEdi
 import { tutorPage, tutorDrawn } from './views/tutor.js'
 import { speakView, todayView } from './views/speak.js'
 import { examView } from './views/exam.js'
+import { ownView } from './views/own.js'
+import { ownListView, ownEditView, emailsView } from './views/admin-own.js'
 import { watchBadges } from './views/badges.js'
 import { testsView, testView, resultView, progressView, accountView, syncText } from './views/tests.js'
 
@@ -19,12 +21,14 @@ const watch = {
   live: () => stable([store.state, store.work]),
   work: () => stable([store.user?.id ?? '', store.work]),
   lists: () => stable([store.user?.id ?? '', store.work.lists]),
+  lessons: () => stable([store.user?.id ?? '', store.work.lessons, store.work.loaded]),
   personal: () => store.user?.id ?? '',
 }
 const routes = [
   [/^\/?$/, home, 'Learn', 'live'], [/^\/level\/(\w+)$/, levelView, 'Learn', 'live'], [/^\/lesson\/([\w-]+)\/(\w+)$/, lessonView, 'Learn'],
   [/^\/words$/, wordsView, 'Words'], [/^\/list\/([\w-]+)$/, listView, 'Words', 'lists'], [/^\/tasks$/, tasksView, 'Learn', 'live'], [/^\/task\/([\w-]+)$/, taskView, 'Learn', 'work'],
   [/^\/tests$/, testsView, 'Tests', 'live'], [/^\/test\/(level|lesson)\/([\w-]+)$/, testView, 'Tests'],
+  [/^\/own\/([\w-]+)$/, ownView, 'Learn', 'lessons'], [/^\/admin\/own$/, ownListView, 'Account', 'personal'], [/^\/admin\/own\/([\w-]+)$/, ownEditView, 'Account', 'personal'], [/^\/admin\/emails$/, emailsView, 'Account', 'personal'],
   [/^\/today$/, todayView, 'Learn'], [/^\/speak$/, speakView, 'Learn'], [/^\/exam\/(\d)$/, examView, 'Tests'],
   [/^\/result\/([\w-]+)$/, resultView, 'Tests'], [/^\/progress$/, progressView, 'Progress', 'live'], [/^\/account$/, accountView, 'Account', 'personal'],
   [/^\/admin$/, adminView, 'Account', 'personal'], [/^\/admin\/people$/, peopleView, 'Account', 'personal'], [/^\/admin\/person\/([\w-]+)(?:\/(\w+))?$/, learnerView, 'Account', 'personal'], [/^\/admin\/tasks(?:\/(\w+))?$/, tasksListView, 'Account', 'personal'], [/^\/admin\/copy\/([\w-]+)$/, copyTaskView, 'Account', 'personal'], [/^\/admin\/new(?:\/([\w-]+))?$/, newTaskView, 'Account', 'personal'],

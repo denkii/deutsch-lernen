@@ -33,6 +33,12 @@ Ten designs, each light and dark, chosen under Account. `js/theme.js` lists them
 
 For speaking practice the browser records a sentence and the Edge Function `hear` has it turned into text by the same AI service as the tutor (150 recordings a day for each learner, the recordings are not stored). Without an account or a key learners can still record and listen to themselves.
 
+## Recordings, own lessons, duels and reminders
+
+An admin can ask for a recording as a task, write own lessons (text, words, questions), read texts and words aloud, and let two people compare their points of the week. What learners hand in lies in the private storage bucket `recordings` (only they and admins can listen), what an admin records lies in `voices`.
+
+Every ten minutes the database looks whether something is due (`supabase/migrations/20261222010000_clock.sql`) and only then calls the Edge Function `clockwork`. It emails admins about news and sends a report on Sunday evening (each admin can switch both off under Emails), and it sends the daily reminder to devices that asked for one. On an iPhone reminders only work when the site was added to the Home Screen. The key pair for them is made on the first run and stays in the vault of the database.
+
 ## AI tutor
 
 The Edge Function `tutor` passes a chat on to an AI service and streams the answer back. Only signed-in learners can use it, 60 questions a day each; the database counts them, and nothing they write is stored. It stays silent until this secret is set:

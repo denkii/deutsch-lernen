@@ -4,13 +4,18 @@ import { store } from '../store.js'
 import { stable } from '../state.js'
 import { learners, allTasks } from '../admin.js'
 import { learner } from '../overview.js'
-import { taskState, dueText, doneLate, isLate, RATINGS } from '../tasks.js'
+import { taskState, dueText, doneLate, isLate, byHand, RATINGS } from '../tasks.js'
 import { summary, concerns, latest, dailyTotals, sortLearners, lastActive, ago, average, learnersCsv } from '../insights.js'
 import { columns, spark } from '../charts.js'
 import { download } from '../mail.js'
 
-const TABS = [['Overview', '#/admin'], ['Learners', '#/admin/people'], ['Tasks', '#/admin/tasks'], ['Word lists', '#/admin/lists']]
-export const admin = (tab, ...content) => h('div', { class: 'admin' }, h('nav', { class: 'admin-nav', 'aria-label': 'Admin area' }, TABS.map(([t, href]) => h('a', { href, 'aria-current': t === tab ? 'page' : undefined }, t))), ...content)
+const TABS = [['Overview', '#/admin'], ['Learners', '#/admin/people'], ['Tasks', '#/admin/tasks'], ['Word lists', '#/admin/lists'], ['Own lessons', '#/admin/own'], ['Emails', '#/admin/emails']]
+export function admin(tab, ...content) {
+  const links = TABS.map(([t, href]) => h('a', { href, 'aria-current': t === tab ? 'page' : undefined }, t)), nav = h('nav', { class: 'admin-nav', 'aria-label': 'Admin area' }, links)
+  // on a phone the tabs are wider than the screen: bring the current one to the middle
+  requestAnimationFrame(() => { const a = links.find(l => l.hasAttribute('aria-current')); if (a) nav.scrollLeft += a.getBoundingClientRect().left - (nav.clientWidth - a.offsetWidth) / 2 - nav.getBoundingClientRect().left })
+  return h('div', { class: 'admin' }, nav, ...content)
+}
 export const back = (href, label) => h('a', { class: 'back', href }, icon('back'), label)
 export const head = (title, ...actions) => h('div', { class: 'admin-head' }, h('h1', {}, title), h('div', { class: 'row' }, actions))
 export const people = async () => (await learners()).map(r => learner(r))
@@ -54,7 +59,7 @@ export function loaded(name, get, draw) {
 export function taskRow(t, name, pick) {
   const state = taskState(t), late = isLate(t)
   const under = [name, state === 'done' ? `Done on ${date(t.done_at)}${doneLate(t) ? ', late' : ''}` : state === 'waiting' ? `Handed in on ${date(t.handed_at)}` : dueText(t.due) || `Given on ${date(t.created_at)}`].filter(Boolean).join('. ')
-  const right = { open: late ? 'Late' : 'Open', waiting: 'Correct', again: late ? 'Late' : 'Sent back', done: t.kind === 'text' ? RATINGS[t.rating] : t.score != null ? `${t.score} %` : 'Done' }[state]
+  const right = { open: late ? 'Late' : 'Open', waiting: 'Correct', again: late ? 'Late' : 'Sent back', done: byHand(t) ? RATINGS[t.rating] : t.score != null ? `${t.score} %` : 'Done' }[state]
   return h('li', { class: pick ? 'pickable' : '' }, pick, h('a', { href: `#/admin/task/${t.id}` }, h('span', { class: 'stop-text' }, h('strong', {}, t.title), h('span', { class: late ? 'late' : '' }, under)), h('span', { class: state === 'done' ? 'score ok' : late ? 'score late' : 'score' }, right)))
 }
 
@@ -70,7 +75,7 @@ export function adminView() {
     return [h('div', { class: 'tiles' },
       tile('Active this week', `${s.active} of ${s.people}`, s.active === s.people ? 'Everybody has practised' : 'have collected points', '#/admin/people'),
       tile('Points this week', s.points, diff === 0 ? 'As many as last week by now' : `${Math.abs(diff)} ${diff > 0 ? 'more' : 'fewer'} than last week by now`),
-      tile('To correct', s.waiting, s.waiting ? 'Texts are waiting for you' : 'Nothing is waiting', '#/admin/tasks/waiting'),
+      tile('To correct', s.waiting, s.waiting ? 'Something is waiting for you' : 'Nothing is waiting', '#/admin/tasks/waiting'),
       tile('Open tasks', s.open, s.late ? `${s.late} of them late` : 'None is late', `#/admin/tasks/${s.late ? 'late' : 'open'}`),
       tile('Test average', s.score === null ? '–' : `${s.score} %`, 'in the last 30 days')),
     h('section', { class: 'panel' }, h('h2', {}, 'Points per day, everybody together'), columns(dailyTotals(list, 30), 'Points per day in the last 30 days')),
@@ -78,7 +83,7 @@ export function adminView() {
       h('section', {}, waiting.length > 0 && [h('h2', {}, 'To correct'), h('ul', { class: 'list' }, waiting.map(t => taskRow(t, nameOf(t.user_id))))],
         h('h2', {}, 'Worth a look'), look.length ? h('ul', { class: 'list' }, look.map(([l, c]) => h('li', {}, h('a', { href: `#/admin/person/${l.id}` }, h('span', { class: 'stop-text' }, h('strong', {}, l.name), c.map(x => h('span', {}, x))))))) : h('p', { class: 'panel' }, 'Everybody is on track.')),
       h('section', {}, h('h2', {}, 'Latest results'), news.length ? h('ul', { class: 'list' }, news.map(n => h('li', {}, h('a', { href: n.href }, h('span', { class: 'stop-text' }, h('strong', {}, n.what), h('span', {}, `${n.who}, ${date(n.t)}`)), h('span', { class: n.ok ? 'score ok' : 'score' }, n.result))))) : h('p', { class: 'panel' }, 'Results show up here after the first test or task.'))),
-    h('p', { class: 'muted fine' }, 'You see results, word levels and the texts handed in for a task. Notes, tutor chats and all other texts stay private.')]
+    h('p', { class: 'muted fine' }, 'You see results, word levels and the texts and recordings handed in for a task. Notes, tutor chats and all other texts stay private.')]
   }))
 }
 

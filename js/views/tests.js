@@ -7,6 +7,8 @@ import { pointsOn, streak, dayKey } from '../state.js'
 import { lessonTest, levelTest, grade } from '../quiz.js'
 import { field } from '../question.js'
 import { stop, hasVoice } from '../speech.js'
+import { reminderPanel } from './remind.js'
+import { stopReminder } from '../remind.js'
 import { badgeList } from './badges.js'
 import { examCount, examOpen } from './exam.js'
 import { textPanel, audioPanel } from './learn.js'
@@ -162,6 +164,6 @@ export function accountView() {
   const pw = h('form', { class: 'panel form', onsubmit: async e => { e.preventDefault(); const f = e.target, err = await changePassword(String(new FormData(f).get('password'))).catch(() => 'No connection.'); status.textContent = err ?? 'Password changed.'; if (!err) f.reset() } },
     h('h2', {}, 'Change password'), h('input', { type: 'email', value: store.user.email, autocomplete: 'username', hidden: true, readonly: true }), h('label', {}, 'New password, at least 8 characters', h('input', { type: 'password', name: 'password', required: true, minlength: '8', autocomplete: 'new-password' })), h('button', { class: 'btn quiet' }, 'Change password'), status)
   return h('div', {}, h('h1', {}, 'Account'), h('div', { class: 'panel' }, h('h2', {}, 'Signed in'), h('p', {}, store.user.email), sync, h('div', { class: 'row' }, button('Save now', syncNow, 'btn quiet'),
-    button('Sign out', async () => { const saved = await signOut(); toast(saved ? 'Signed out' : 'Signed out. Unsaved progress stays on this device until you sign in again.'); location.hash = '#/' }, 'btn quiet'))), admin, looks, settings, pw,
-    h('p', { class: 'muted fine' }, 'The people who run this site see your points, lessons, word levels, test results, how often you ask the tutor, and the texts you hand in for a task. They do not see your notes, your other texts or your chats with the tutor.'))
+    button('Sign out', async () => { await stopReminder().catch(() => {}); const saved = await signOut(); toast(saved ? 'Signed out' : 'Signed out. Unsaved progress stays on this device until you sign in again.'); location.hash = '#/' }, 'btn quiet'))), admin, reminderPanel(), looks, settings, pw,
+    h('p', { class: 'muted fine' }, 'The people who run this site see your points, lessons, word levels, test results, how often you ask the tutor, and the texts and recordings you hand in for a task. They get an email when you hand something in, finish a task or pass a test, and a weekly summary. If you have a duel, the other person sees your first name and your points of the week. Nobody sees your notes, your other texts and recordings or your chats with the tutor.'))
 }

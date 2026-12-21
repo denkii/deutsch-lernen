@@ -3,7 +3,7 @@ import { emptyState, clean, mergeState, loadLocal, saveLocal, dropLocal, dayKey 
 import { review } from './srs.js'
 import { syncOnce } from './sync-core.js'
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js'
-import { taskState, progressOf } from './tasks.js'
+import { taskState, progressOf, byHand } from './tasks.js'
 import { useLists } from '../data/index.js'
 
 const GUEST = 'guest'
@@ -13,7 +13,7 @@ const device = (() => {
 })()
 
 // What an admin set for this learner. "loaded" is no, yes or error.
-const noWork = () => ({ tasks: [], lists: [], goal: null, loaded: 'no' })
+const noWork = () => ({ tasks: [], lists: [], lessons: [], duels: [], goal: null, loaded: 'no' })
 export const store = { state: loadLocal(GUEST), user: null, sync: 'off', storageOk: true, work: noWork() }
 const listeners = new Set()
 export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn) }
@@ -44,6 +44,7 @@ export function reviewWord(id, ok) { store.state.cards[id] = review(store.state.
 export function setNote(key, text) { store.state.notes[key] = { text: text.slice(0, 6000), t: Date.now() }; save() }
 // Small things worth remembering: a finished daily plan, sentences said aloud.
 export function mark(key, n = 1) { store.state.marks[key] = { n: (store.state.marks[key]?.n ?? 0) + n, t: Date.now() }; save() }
+export function setMark(key, n) { store.state.marks[key] = { n, t: Date.now() }; save() }
 export function addTest(record) {
   const id = `${record.t}-${device}`
   store.state.tests[id] = record
@@ -96,7 +97,7 @@ export function syncNow() {
 
 // ---- tasks: the server has the original, the device keeps a copy for being offline ----
 const workKey = id => `deutsch-lernen:work:${id}`
-function setWork(work) { store.work = work; useLists(work.lists) }
+function setWork(work) { store.work = work; useLists([...work.lists, ...work.lessons]) }
 function keepWork(user) { try { localStorage.setItem(workKey(user), JSON.stringify(store.work)) } catch { /* full or blocked: it is loaded again next time */ } }
 function savedWork(user) {
   try {
@@ -110,13 +111,16 @@ export async function loadWork() {
   const user = store.user?.id
   if (!user || !client) return
   try {
-    const [tasks, lists, goal] = (await Promise.all([
+    const [tasks, lists, goal, lessons, duels] = (await Promise.all([
       client.from('tasks').select('*').eq('user_id', user).order('created_at', { ascending: false }).limit(200),
       client.from('word_lists').select('id,title,words'),
       client.from('goals').select('week_points').eq('user_id', user).maybeSingle(),
+      client.from('own_lessons').select('id,user_id,title,en,body,audio,words,questions').eq('published', true).order('created_at', { ascending: false }),
+      client.rpc('my_duels'),
     ])).map(fetched)
     if (store.user?.id !== user) return
-    setWork({ tasks, lists, goal: goal?.week_points ?? null, loaded: 'yes' })
+    // Admins may read every lesson, but on their own start page they see only what is meant for them.
+    setWork({ tasks, lists, lessons: lessons.filter(l => !l.user_id || l.user_id === user), duels, goal: goal?.week_points ?? null, loaded: 'yes' })
     keepWork(user)
     await reportDone()
   } catch (e) {
@@ -129,7 +133,7 @@ export async function loadWork() {
 async function reportDone() {
   const user = store.user?.id
   for (const task of store.work.tasks) {
-    if (task.kind === 'text' || task.done_at || taskState(task, store.state, store.work.lists) !== 'done') continue
+    if (byHand(task) || task.done_at || taskState(task, store.state, store.work.lists) !== 'done') continue
     const { score } = progressOf(task, store.state, store.work.lists)
     fetched(await client.rpc('finish_task', { p_id: task.id, p_score: score }))
     if (store.user?.id !== user) return
@@ -139,6 +143,11 @@ async function reportDone() {
 }
 export async function handIn(id, text) {
   if (fetched(await client.rpc('hand_in_task', { p_id: id, p_answer: text })) !== true) throw new Error('refused')
+  await loadWork()
+}
+
+export async function handInVoice(id, path) {
+  if (fetched(await client.rpc('hand_in_voice', { p_id: id, p_path: path })) !== true) throw new Error('refused')
   await loadWork()
 }
 
