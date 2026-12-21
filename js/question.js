@@ -5,6 +5,7 @@ import { diffWords } from './check.js'
 import { speak } from './speech.js'
 import { addPoints } from './store.js'
 import { openTutor } from './views/tutor.js'
+import { cue } from './feel.js'
 
 const ASK = { gap: 'Fill the gap.', order: 'Put the words in order.', type: 'Write it in German.', dict: 'Listen and write what you hear.', tf: 'Richtig oder falsch? (true or false)' }
 const englishPrompt = q => q.type === 'order' || q.type === 'type' || (q.wordId && q.ask?.startsWith('How'))
@@ -79,7 +80,7 @@ export function runner(box, questions, { onEach, onDone, points = true }) {
       if (answered || given === undefined || given === '') return
       answered = true
       const ok = isRight(q, given)
-      f.mark(ok)
+      f.mark(ok); cue(ok ? 'right' : 'wrong')
       if (first) { onEach?.(q, ok); if (ok) right++ }
       if (ok) { done++; if (first && points) addPoints(1) } else queue.push({ q, first: false })
       const go = button(queue.length ? 'Next' : 'Finish', next)

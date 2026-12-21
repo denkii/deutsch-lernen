@@ -10,6 +10,7 @@ import { stop, hasVoice } from '../speech.js'
 import { reminderPanel } from './remind.js'
 import { stopReminder } from '../remind.js'
 import { badgeList } from './badges.js'
+import { getFeel, setFeel, tap } from '../feel.js'
 import { examCount, examOpen } from './exam.js'
 import { textPanel, audioPanel } from './learn.js'
 import { emailResult, pdfFile, download, canShare } from '../mail.js'
@@ -145,6 +146,11 @@ export function accountView() {
     h('h2', {}, 'Design'), h('fieldset', {}, h('legend', { class: 'sr' }, 'Design'), h('div', { class: 'looks' }, Object.entries(globalThis.LOOKS).map(([id, [name, about, color]]) => h('label', { class: 'look', style: `--picked:${color}` }, h('input', { type: 'radio', name: 'theme', value: id, checked: id === now.theme }),
       h('span', { class: 'look-pic', 'data-theme': id }, h('span', { class: 'sign' }, de('Hallo!', 'span', 'sign-name'))), de(name, 'strong'), h('small', {}, about))))),
     h('fieldset', {}, h('legend', {}, 'Brightness'), h('div', { class: 'pick' }, [['auto', 'Like my device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'look', value: v, checked: v === now.mode }), t)))))
+  const now2 = getFeel()
+  const feel = h('form', { class: 'panel form', onchange: e => { const d = new FormData(e.currentTarget); setFeel({ haptics: d.has('haptics'), sounds: d.has('sounds') }); tap(); toast('Saved on this device') } },
+    h('h2', {}, 'Feel'), h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', name: 'haptics', checked: now2.haptics }), 'Vibration on tap'),
+    h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', name: 'sounds', checked: now2.sounds }), 'Sounds for right and wrong answers'),
+    h('p', { class: 'muted fine' }, 'Sounds follow the silent switch of your phone.'))
   const settings = h('form', { class: 'panel form', onsubmit: e => { e.preventDefault(); const d = new FormData(e.target); setProfile({ name: String(d.get('name')).trim().slice(0, 40), goal: Number(d.get('goal')) }); toast('Settings saved') } },
     h('h2', {}, 'Settings'), h('label', {}, 'Your first name', h('input', { name: 'name', value: p.name ?? '', autocomplete: 'given-name', maxlength: '40' })),
     h('label', {}, 'Daily goal', h('select', { name: 'goal' }, [[10, 'Easy: 10 points'], [20, 'Normal: 20 points'], [40, 'Keen: 40 points'], [60, 'Intensive: 60 points']].map(([v, t]) => h('option', { value: String(v), selected: v === p.goal }, t)))), h('button', { class: 'btn quiet' }, 'Save settings'))
@@ -156,7 +162,7 @@ export function accountView() {
       if (!err) { toast('Signed in'); location.hash = '#/' } else status.textContent = err === 'wrong' ? 'Email or password is not right. Check both and try again.' : 'Could not reach the server. Check the connection and try again.'
     } }, h('h2', {}, 'Sign in'), h('p', {}, 'Your progress is then saved online and is the same on every device. What you have learned on this device so far comes with you.'),
     h('label', {}, 'Email', h('input', { type: 'email', name: 'email', required: true, autocomplete: 'username' })), h('label', {}, 'Password', h('input', { type: 'password', name: 'password', required: true, autocomplete: 'current-password' })), btn, status)
-    return h('div', {}, h('h1', {}, 'Account'), form, looks, settings)
+    return h('div', {}, h('h1', {}, 'Account'), form, looks, feel, settings)
   }
   const sync = h('p', { id: 'sync' }, syncText())
   const admin = h('div', { class: 'panel', hidden: true }, h('h2', {}, 'Admin'), h('p', {}, 'Give tasks, correct texts and see how everyone is getting on.'), h('a', { class: 'btn', href: '#/admin' }, 'Open the admin area'))
@@ -164,6 +170,6 @@ export function accountView() {
   const pw = h('form', { class: 'panel form', onsubmit: async e => { e.preventDefault(); const f = e.target, err = await changePassword(String(new FormData(f).get('password'))).catch(() => 'No connection.'); status.textContent = err ?? 'Password changed.'; if (!err) f.reset() } },
     h('h2', {}, 'Change password'), h('input', { type: 'email', value: store.user.email, autocomplete: 'username', hidden: true, readonly: true }), h('label', {}, 'New password, at least 8 characters', h('input', { type: 'password', name: 'password', required: true, minlength: '8', autocomplete: 'new-password' })), h('button', { class: 'btn quiet' }, 'Change password'), status)
   return h('div', {}, h('h1', {}, 'Account'), h('div', { class: 'panel' }, h('h2', {}, 'Signed in'), h('p', {}, store.user.email), sync, h('div', { class: 'row' }, button('Save now', syncNow, 'btn quiet'),
-    button('Sign out', async () => { await stopReminder().catch(() => {}); const saved = await signOut(); toast(saved ? 'Signed out' : 'Signed out. Unsaved progress stays on this device until you sign in again.'); location.hash = '#/' }, 'btn quiet'))), admin, reminderPanel(), looks, settings, pw,
+    button('Sign out', async () => { await stopReminder().catch(() => {}); const saved = await signOut(); toast(saved ? 'Signed out' : 'Signed out. Unsaved progress stays on this device until you sign in again.'); location.hash = '#/' }, 'btn quiet'))), admin, reminderPanel(), looks, feel, settings, pw,
     h('p', { class: 'muted fine' }, 'The people who run this site see your points, lessons, word levels, test results, how often you ask the tutor, and the texts and recordings you hand in for a task. They get an email when you hand something in, finish a task or pass a test, and a weekly summary. If you have a duel, the other person sees your first name and your points of the week. Nobody sees your notes, your other texts and recordings or your chats with the tutor.'))
 }

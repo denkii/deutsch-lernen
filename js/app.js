@@ -2,6 +2,7 @@ import { h, icon } from './ui.js'
 import { store, onChange, startAccount } from './store.js'
 import { stable } from './state.js'
 import { stop } from './speech.js'
+import { tap } from './feel.js'
 import { home, levelView, lessonView, wordsView, listView, placementView } from './views/learn.js'
 import { tasksView, taskView } from './views/tasks.js'
 import { adminView, peopleView } from './views/admin.js'
@@ -92,6 +93,8 @@ onChange(() => {
   if (mode && watch[mode]() !== shown) render(true)
   watchBadges()
 })
+// A small tick for every tap on something that does something.
+document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .btn, #nav a, .sign a, a.sign, .choice, .token, .letter, .chip, label.look')) tap() }, true)
 document.querySelector('.skip').addEventListener('click', () => main.focus())
 render()
 startAccount().catch(e => console.warn('account', e))
