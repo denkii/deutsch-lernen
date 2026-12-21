@@ -25,7 +25,13 @@ Two Edge Functions send email: `notify-task` tells a learner about a new task (a
 
 ## Designs
 
-Six designs, each light and dark, chosen under Account. `js/theme.js` lists them and sets the choice before the page is drawn; `css/themes.css` has one block of colours and shapes per design. `css/glass.css` lies on top of all of them: floating bars and panels in the style of iOS 26, solid for people who asked their device for more contrast or less transparency.
+Ten designs, each light and dark, chosen under Account. `js/theme.js` lists them and sets the choice before the page is drawn; `css/themes.css` has one block of colours and shapes per design. `css/glass.css` lies on top of all of them: floating bars and panels in the style of iOS 26, solid for people who asked their device for more contrast or less transparency.
+
+## Daily plan, speaking and exams
+
+`js/plan.js` puts together ten minutes a day from due words, mistakes and sentences of finished lessons. `js/badges.js` works out the badges from the saved progress. `data/exam-a1.js` holds two complete A1 practice exams; `js/exam.js` counts the points.
+
+For speaking practice the browser records a sentence and the Edge Function `hear` has it turned into text by the same AI service as the tutor (150 recordings a day for each learner, the recordings are not stored). Without an account or a key learners can still record and listen to themselves.
 
 ## AI tutor
 
@@ -33,4 +39,4 @@ The Edge Function `tutor` passes a chat on to an AI service and streams the answ
 
 - `AI_KEY`: a free key from console.groq.com
 
-Optional: `AI_URL` and `AI_MODELS` (names with commas, the next one is used when the first is busy) for any other service with the OpenAI chat format.
+Optional: `AI_HEAR_URL` and `AI_HEAR_MODEL` for speech, `AI_URL` and `AI_MODELS` (names with commas, the next one is used when the first is busy) for any other service with the OpenAI chat format.

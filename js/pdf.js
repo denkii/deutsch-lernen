@@ -52,7 +52,7 @@ export async function resultPdf(r, name) {
   }
   if (r.writing) {
     space(30); y += 3
-    text('Writing (not scored)', { size: 14, bold: true, gap: 2 })
+    text(r.kind === 'exam' ? 'Writing' : 'Writing (not scored)', { size: 14, bold: true, gap: 2 })
     text(r.writing.task, { size: 10, color: [80, 95, 107] }); text(r.writing.text, { gap: 4 })
     text('Example answer', { bold: true, gap: 1 }); text(r.writing.model)
   }

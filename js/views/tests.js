@@ -7,6 +7,8 @@ import { pointsOn, streak, dayKey } from '../state.js'
 import { lessonTest, levelTest, grade } from '../quiz.js'
 import { field } from '../question.js'
 import { stop, hasVoice } from '../speech.js'
+import { badgeList } from './badges.js'
+import { examCount, examOpen } from './exam.js'
 import { textPanel, audioPanel } from './learn.js'
 import { emailResult, pdfFile, download, canShare } from '../mail.js'
 
@@ -20,6 +22,7 @@ export function testsView() {
   const row = (ref, title, sub, href) => { const b = best(ref); return h('li', {}, h('a', { href }, h('span', { class: 'stop-text' }, de(title, 'strong'), h('span', {}, sub)), h('span', { class: b >= 60 ? 'score ok' : 'score' }, b < 0 ? 'Start' : `Best ${b} %`))) }
   return h('div', {}, h('h1', {}, 'Tests'), h('p', {}, 'During a test you get no hints. At the end you see your result, and you can send it to your email as a PDF.'),
     h('h2', {}, 'Level tests'), h('ul', { class: 'list' }, levels.map(l => row(l.id, `${l.name}: ${l.title}`, '26 questions and a writing task', `#/test/level/${l.id}`))),
+    h('h2', {}, 'Practice exams A1'), h('p', {}, 'The complete exam with listening, reading, writing and speaking, with a clock and points like the real one.'), h('ul', { class: 'list' }, Array.from({ length: examCount }, (_, i) => row(`a1-exam-${i + 1}`, `Practice exam A1, set ${i + 1}`, examOpen(i + 1) ? 'You are in the middle of it' : 'About 80 minutes', `#/exam/${i + 1}`))),
     h('h2', {}, `Lesson tests in ${mine.name}`), h('ul', { class: 'list' }, mine.lessons.map(l => row(l.id, l.title, l.en, `#/test/lesson/${l.id}`))),
     list.length > 0 && [h('h2', {}, 'My results'), h('ul', { class: 'list' }, list.slice(0, 20).map(resultRow))])
 }
@@ -104,7 +107,7 @@ export function resultView(id) {
     h('h2', {}, 'Points'), h('ul', { class: 'points' }, r.sections.map(s => h('li', {}, h('span', {}, s.name), bar(s.points, s.max, s.name), h('span', {}, `${s.points} / ${s.max}`)))),
     r.wrong.length ? [h('h2', {}, 'Your mistakes'), h('ul', { class: 'mistakes' }, r.wrong.map(w => h('li', {}, h('p', {}, h('span', { class: 'muted' }, `${w.section}: `), w.q), h('p', {}, 'You: ', de(w.given)), h('p', {}, 'Right: ', de(w.right, 'strong')), w.why && h('p', { class: 'muted' }, w.why))))] : h('p', {}, 'No mistakes. ', de('Perfekt!')),
     r.writing && [h('h2', {}, 'Your text'), de(r.writing.text, 'p', 'own'), h('details', {}, h('summary', {}, 'Show an example answer'), de(r.writing.model, 'p', 'own'))],
-    h('div', { class: 'row' }, h('a', { class: 'btn', href: `#/test/${r.kind}/${r.ref}` }, r.passed ? 'Take it again' : 'Try again'), h('a', { class: 'btn quiet', href: '#/' }, 'Back to learning')))
+    h('div', { class: 'row' }, h('a', { class: 'btn', href: r.kind === 'exam' ? `#/exam/${r.ref.split('-').at(-1)}` : `#/test/${r.kind}/${r.ref}` }, r.passed ? 'Take it again' : 'Try again'), h('a', { class: 'btn quiet', href: '#/' }, 'Back to learning')))
 }
 
 export const facts = rows => h('dl', { class: 'facts' }, rows.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v)))))
@@ -127,6 +130,7 @@ export function progressView() {
   return h('div', {}, h('h1', {}, 'My progress'),
     facts([['Days in a row', streak(st)], ['Points in total', total], ['Words collected', Object.keys(st.cards).length], ['Tests passed', list.filter(([, r]) => r.passed).length]]),
     h('h2', {}, 'This week'), h('ol', { class: 'week' }, week.map((d, i) => h('li', {}, h('span', { class: 'n' }, String(pts[i])), h('span', { class: pts[i] >= st.profile.goal ? 'col full' : 'col', style: `height:${Math.max(3, (pts[i] / top) * 100)}px` }), h('span', {}, d.toLocaleDateString('en-GB', { weekday: 'short' }))))), h('p', { class: 'muted' }, `Your goal is ${st.profile.goal} points a day.`),
+    h('h2', {}, 'Badges'), badgeList(st),
     h('h2', {}, 'Levels'), levelBars(st.steps),
     list.length > 0 && [h('h2', {}, 'Test results'), h('ul', { class: 'list' }, list.map(resultRow))])
 }

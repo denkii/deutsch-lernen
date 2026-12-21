@@ -28,8 +28,7 @@ export function myTasks() {
 }
 
 export function weekGoal() {
-  const goal = store.work.goal
-  if (!goal) return null
+  const goal = store.work.goal ?? store.state.profile.goal * 5
   const n = weekPoints(store.state)
   return h('div', { class: 'goal' }, h('p', {}, h('strong', {}, `${n} of ${goal}`), ' points this week'), bar(n, goal, 'Points this week'), n >= goal && h('p', { class: 'muted' }, 'Goal reached. ', de('Weiter so!')))
 }

@@ -9,6 +9,7 @@ import { runner } from '../question.js'
 import { speak, hasVoice } from '../speech.js'
 import { stepsDone, nextStep as nextOf } from '../tasks.js'
 import { myTasks, weekGoal } from './tasks.js'
+import { planCard, lessonSay } from './speak.js'
 import { openTutor, tutorAbout } from './tutor.js'
 
 const doneSteps = lesson => stepsDone(store.state.steps, lesson.id)
@@ -40,9 +41,11 @@ export function home() {
         : sign(level.name, levelPassed(level) ? 'Level finished. Choose the next one below.' : 'All lessons done. Time for the level test.', { cls: 'hero', href: levelPassed(level) ? '#/' : `#/test/level/${level.id}` }),
       h('div', { class: 'row centre' }, lesson && h('a', { class: 'btn', href: `#/lesson/${lesson.id}/${nextStep(lesson)}` }, doneSteps(lesson) ? 'Continue lesson' : 'Start lesson'),
         !started && h('a', { class: 'btn quiet', href: '#/placement' }, 'Find my level'))),
+    planCard(),
     h('section', { class: 'today' },
       h('div', {}, h('p', {}, h('strong', {}, `${today} of ${goal}`), ' points today'), bar(today, goal, 'Points today'), h('p', { class: 'muted' }, days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'One right answer is one point.'), weekGoal()),
       h('div', {}, h('p', {}, h('strong', {}, String(waiting)), waiting === 1 ? ' word to review' : ' words to review'), waiting ? h('a', { class: 'btn quiet', href: '#/words' }, 'Review words') : h('p', { class: 'muted' }, 'Words you learn come back here when it is time to repeat them.'))),
+    started && h('p', { class: 'more' }, h('a', { href: '#/speak' }, 'Speaking practice'), h('a', { href: '#/progress' }, 'My badges')),
     h('section', {}, h('h2', {}, 'All levels'), h('div', { class: 'signs' }, levels.map(l => sign(l.name, l.title, { href: `#/level/${l.id}`, tag: 'h3', cls: l === level ? 'current' : 'side', done: levelPassed(l), label: `${l.name}: ${l.en}${levelPassed(l) ? ', finished' : ''}` })))))
 }
 
@@ -143,7 +146,7 @@ const PARTS = {
   listening: (lesson, level, { quiz }) => [voiceNote(), audioPanel(lesson.listen.x), quiz([...lesson.listen.q.map(q => toQuestion(q)), { type: 'dict', prompt: '', answer: lesson.dict, accepted: [lesson.dict], why: '' }])],
   writing: (lesson, level, { finish }) => writing(`${lesson.id}/writing`, lesson.write, () => { if (stepScore(`${lesson.id}/writing`) === undefined) addPoints(3); finish(100, 'Your text is saved. You can come back and improve it.') }),
   speaking(lesson, level, { finish }) {
-    return [h('p', {}, 'Answer each question aloud, in full sentences. Speak slowly; nobody is listening but you.'), voiceNote(),
+    return [lessonSay(lesson), h('h2', {}, 'Now in your own words'), h('p', {}, 'Answer each question aloud, in full sentences. Speak slowly; nobody is listening but you.'), voiceNote(),
       h('ul', { class: 'examples' }, lesson.speak.p.map(p => h('li', {}, speakIcon(p), de(p, 'p')))), example(lesson.speak.m), h('p', { class: 'muted' }, 'Listen to the example, then say your own version again.'),
       h('div', { class: 'row' }, button('I have said it aloud', () => { if (stepScore(`${lesson.id}/speaking`) === undefined) addPoints(3); finish(100, 'Speaking a little every day helps most.') }), tutorBtn('Talk about it with the tutor', { as: 'talk', text: `Lass uns über das Thema „${lesson.title}“ sprechen. Du fängst an.`, sendNow: true }))]
   },

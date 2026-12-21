@@ -1,8 +1,8 @@
 // The learner's progress. Every part can be merged, so two devices never overwrite each other.
 const KEEP_TESTS = 80
-const PARTS = ['steps', 'cards', 'days', 'tests', 'notes']
+const PARTS = ['steps', 'cards', 'days', 'tests', 'notes', 'marks']
 
-export const emptyState = () => ({ v: 1, profile: { goal: 20, level: 'a1', t: 0 }, steps: {}, cards: {}, days: {}, tests: {}, notes: {} })
+export const emptyState = () => ({ v: 1, profile: { goal: 20, level: 'a1', t: 0 }, steps: {}, cards: {}, days: {}, tests: {}, notes: {}, marks: {} })
 
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x)
 
@@ -36,6 +36,7 @@ export function mergeState(a, b) {
     days: join(a.days, b.days, (x = {}, y = {}) => join(x, y, (p = 0, q = 0) => Math.max(p, q))),
     tests: Object.fromEntries(newest.map(k => [k, tests[k]])),
     notes: join(a.notes, b.notes, latest),
+    marks: join(a.marks, b.marks, latest),
   }
 }
 

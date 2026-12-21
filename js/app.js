@@ -8,6 +8,9 @@ import { adminView, peopleView } from './views/admin.js'
 import { learnerView } from './views/admin-learner.js'
 import { newTaskView, copyTaskView, tasksListView, checkView, listsView, listEditView } from './views/admin-tasks.js'
 import { tutorPage, tutorDrawn } from './views/tutor.js'
+import { speakView, todayView } from './views/speak.js'
+import { examView } from './views/exam.js'
+import { watchBadges } from './views/badges.js'
 import { testsView, testView, resultView, progressView, accountView, syncText } from './views/tests.js'
 
 // Some pages redraw when what they show has changed: "live" ones with progress or tasks from
@@ -22,6 +25,7 @@ const routes = [
   [/^\/?$/, home, 'Learn', 'live'], [/^\/level\/(\w+)$/, levelView, 'Learn', 'live'], [/^\/lesson\/([\w-]+)\/(\w+)$/, lessonView, 'Learn'],
   [/^\/words$/, wordsView, 'Words'], [/^\/list\/([\w-]+)$/, listView, 'Words', 'lists'], [/^\/tasks$/, tasksView, 'Learn', 'live'], [/^\/task\/([\w-]+)$/, taskView, 'Learn', 'work'],
   [/^\/tests$/, testsView, 'Tests', 'live'], [/^\/test\/(level|lesson)\/([\w-]+)$/, testView, 'Tests'],
+  [/^\/today$/, todayView, 'Learn'], [/^\/speak$/, speakView, 'Learn'], [/^\/exam\/(\d)$/, examView, 'Tests'],
   [/^\/result\/([\w-]+)$/, resultView, 'Tests'], [/^\/progress$/, progressView, 'Progress', 'live'], [/^\/account$/, accountView, 'Account', 'personal'],
   [/^\/admin$/, adminView, 'Account', 'personal'], [/^\/admin\/people$/, peopleView, 'Account', 'personal'], [/^\/admin\/person\/([\w-]+)(?:\/(\w+))?$/, learnerView, 'Account', 'personal'], [/^\/admin\/tasks(?:\/(\w+))?$/, tasksListView, 'Account', 'personal'], [/^\/admin\/copy\/([\w-]+)$/, copyTaskView, 'Account', 'personal'], [/^\/admin\/new(?:\/([\w-]+))?$/, newTaskView, 'Account', 'personal'],
   [/^\/admin\/task\/([\w-]+)$/, checkView, 'Account', 'personal'], [/^\/admin\/lists$/, listsView, 'Account', 'personal'], [/^\/admin\/list\/([\w-]+)$/, listEditView, 'Account', 'personal'], [/^\/placement$/, placementView, 'Learn'],
@@ -82,6 +86,7 @@ onChange(() => {
   const sync = document.querySelector('#sync')
   if (sync) sync.textContent = syncText()
   if (mode && watch[mode]() !== shown) render(true)
+  watchBadges()
 })
 document.querySelector('.skip').addEventListener('click', () => main.focus())
 render()

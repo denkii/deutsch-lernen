@@ -42,6 +42,8 @@ export function setStep(key, s) {
 export const stepScore = key => store.state.steps[key]?.s
 export function reviewWord(id, ok) { store.state.cards[id] = review(store.state.cards[id], ok); save() }
 export function setNote(key, text) { store.state.notes[key] = { text: text.slice(0, 6000), t: Date.now() }; save() }
+// Small things worth remembering: a finished daily plan, sentences said aloud.
+export function mark(key, n = 1) { store.state.marks[key] = { n: (store.state.marks[key]?.n ?? 0) + n, t: Date.now() }; save() }
 export function addTest(record) {
   const id = `${record.t}-${device}`
   store.state.tests[id] = record
