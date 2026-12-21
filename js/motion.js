@@ -57,3 +57,34 @@ export function countUp(el, to, ms = 700, show = String) {
   el.textContent = show(0)
   requestAnimationFrame(step)
 }
+
+// A card that follows the finger and is thrown left, right or up. Buttons and keys call the same handlers.
+export function swipe(el, { onLeft, onRight, onUp, threshold = 90 } = {}) {
+  let start = null, dx = 0, dy = 0
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button')) return
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId }; dx = dy = 0
+    el.setPointerCapture?.(e.pointerId); el.style.transition = 'none'
+  })
+  el.addEventListener('pointermove', e => {
+    if (!start || e.pointerId !== start.id) return
+    dx = e.clientX - start.x; dy = e.clientY - start.y
+    if (!calm()) el.style.transform = `translate(${dx}px, ${Math.min(dy, 0)}px) rotate(${dx / 16}deg)`
+  })
+  const back = () => { el.style.transition = 'transform .5s var(--spring)'; el.style.transform = '' }
+  el.addEventListener('pointerup', () => {
+    if (!start) return
+    start = null; el.dataset.dragged = Math.abs(dx) + Math.abs(dy) > 10 ? '1' : ''
+    const side = Math.abs(dx) >= threshold && Math.abs(dx) > -dy ? (dx > 0 ? onRight : onLeft) : -dy >= threshold ? onUp : null
+    if (side) side(); else back()
+  })
+  el.addEventListener('pointercancel', () => { start = null; back() })
+}
+export function throwCard(el, dir) {
+  el.style.pointerEvents = 'none'; el.inert = true; el.setAttribute('aria-hidden', 'true')
+  if (calm() || !el.animate) { el.remove(); return }
+  const now = getComputedStyle(el).transform
+  const to = { left: 'translate(-130%, 10%) rotate(-22deg)', right: 'translate(130%, 10%) rotate(22deg)', up: 'translate(0, -130%)' }[dir]
+  el.animate([{ transform: now === 'none' ? 'none' : now }, { transform: to, opacity: 0 }], { duration: 360, easing: 'cubic-bezier(.3,.5,.4,1)', fill: 'forwards' })
+    .finished.then(() => el.remove(), () => el.remove())
+}

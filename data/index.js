@@ -38,7 +38,10 @@ export function wordById(id) {
 // Word lists an admin made. Their words get ids of their own, so they never mix with course words.
 let own = new Map()
 export const listWords = list => list.words.map(w => ({ ...parseWord([w.de, w.en, w.example].filter(Boolean).join(' | '), `l-${list.id}`), ...(w.audio && { audio: w.audio }) }))
-export function useLists(lists) { own = new Map(lists.flatMap(listWords).map(w => [w.id, w])) }
+export function useLists(lists) { own = new Map(lists.flatMap(listWords).map(w => [w.id, w])); listsVersion++ }
+export let listsVersion = 0
+// Every course word and every word of the admin's lists.
+export function allWords() { wordById(''); return [...byId.values(), ...own.values()] }
 
 // Three questions per level, easiest first. The first option is the right one.
 export const placement = [

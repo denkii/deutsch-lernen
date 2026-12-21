@@ -21,7 +21,7 @@ export const levelPassed = level => (stepScore(`${level.id}/test`) ?? 0) >= 60
 const levelOf = lesson => levelById(lesson.id.slice(0, 2))
 const go = path => { location.hash = path }
 const listenBtn = (text, label = 'Listen', rate) => h('button', { type: 'button', class: 'btn quiet', onclick: () => speak(text, rate) }, icon('sound'), label)
-const speakIcon = (text, w = {}) => h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Listen: ${text}`, onclick: () => playWord(w, () => speak(text)) }, icon('sound'))
+export const speakIcon = (text, w = {}) => h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Listen: ${text}`, onclick: () => playWord(w, () => speak(text)) }, icon('sound'))
 const voiceNote = () => (hasVoice() ? null : h('p', { class: 'note voice-note' }, 'This device has no German voice yet. Add one in its language or text-to-speech settings to hear the texts.'))
 
 function nextLesson(level) { return level.lessons.find(l => doneSteps(l) < STEPS.length) }
@@ -87,7 +87,7 @@ function quickLinks(waiting) {
     tile('#/words', 'words', 'Review', waiting ? `${waiting} ${waiting === 1 ? 'word' : 'words'} due` : 'All caught up'),
     tile('#/call', 'phone', 'Call the tutor', 'Speak German out loud'),
     tile('#/speak', 'mic', 'Speak', 'Sentences to say'),
-    tile('#/progress', 'star', 'Badges', 'Your progress'))
+    tile('#/game', 'spark', 'der, die, das', '60-second game'))
 }
 
 export function levelView(id) {
@@ -129,7 +129,7 @@ export function lessonView(id, step) {
   const draw = () => body.replaceChildren(...PARTS[step](lesson, level, { finish, quiz, body }).filter(Boolean))
   tutorAbout({ name: lesson.title, level: level.id, topic: lessonTopic(lesson, level, STEPS[at][1]) })
   drawTabs(); draw()
-  return h('div', {}, h('a', { class: 'back', href: `#/level/${level.id}` }, icon('back'), `${level.name} lessons`), h('header', { class: 'lesson-head', style: 'view-transition-name: lesson-card' }, de(lesson.title, 'h1'), h('p', { class: 'muted' }, lesson.en)), tabs, body)
+  return h('div', {}, h('a', { class: 'back', href: `#/level/${level.id}` }, icon('back'), `${level.name} lessons`), h('header', { class: 'lesson-head', style: 'view-transition-name: lesson-card' }, de(lesson.title, 'h1'), h('p', { class: 'muted' }, lesson.en)), tabs, h('p', { class: 'muted fine tap-hint' }, 'Tip: tap any German word to see what it means.'), body)
 }
 
 export const wordTable = words => prepare(words) ?? [h('p', { class: 'legend' }, ['der', 'die', 'das'].map(a => h('span', { lang: 'de', class: `g-${a}` }, a)), ' Each gender has its own colour.'),
@@ -235,7 +235,9 @@ export function wordsView() {
       waiting.length ? button(`Review ${Math.min(20, waiting.length)} words`, () => start(waiting)) : button('Practise the hardest words', () => start([...all].sort((a, b) => store.state.cards[a].box - store.state.cards[b].box)), 'btn quiet')),
     h('h2', {}, 'My words'), h('ul', { class: 'words' }, all.map(wordById).sort((a, b) => (a.word ?? a.de).localeCompare(b.word ?? b.de, 'de')).map(w => h('li', {}, speakIcon(w.de, w), h('div', {}, h('p', {}, word(w), h('span', { class: 'muted' }, ` ${pluralText(w)}`)), h('p', {}, w.en))))))
     : h('div', { class: 'panel' }, h('h2', {}, 'No words yet'), h('p', {}, 'Finish the words step of a lesson and its words appear here. The app brings each word back just before you would forget it.'), h('a', { class: 'btn', href: '#/' }, 'Go to my lesson')))
-  return h('div', {}, h('h1', {}, 'Word trainer'), box)
+  return h('div', {}, h('h1', {}, 'Word trainer'),
+    h('a', { class: 'search-link', href: '#/search' }, icon('search'), h('span', {}, 'Search all words')),
+    h('div', { class: 'row word-tools' }, h('a', { class: 'btn quiet', href: '#/cards' }, 'Flip cards'), h('a', { class: 'btn quiet', href: '#/game', lang: 'de' }, 'der, die, das')), box)
 }
 
 export function placementView() {
