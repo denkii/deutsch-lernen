@@ -1,0 +1,35 @@
+// What only an admin can do. The database checks every one of these calls itself.
+import { client, store } from './store.js'
+
+const got = ({ data, error }) => { if (error) throw error; return data }
+const db = () => { if (!client) throw new Error('offline'); return client }
+
+export async function isAdmin() {
+  if (!client || !store.user) return false
+  const { data, error } = await client.rpc('is_admin')
+  return !error && data === true
+}
+export const learners = async () => got(await db().rpc('learner_overview'))
+export const allTasks = async () => got(await db().from('tasks').select('*').order('created_at', { ascending: false }).limit(1000))
+export const oneTask = async id => got(await db().from('tasks').select('*').eq('id', id).maybeSingle())
+export const addTasks = async rows => got(await db().from('tasks').insert(rows).select('id')).map(r => r.id)
+export const changeTask = async (id, { title, note, due }) => got(await db().from('tasks').update({ title, note, due }).eq('id', id))
+export const deleteTask = async id => got(await db().from('tasks').delete().eq('id', id))
+export const reviewTask = async (id, { corrected, comment, rating }) => {
+  if (got(await db().rpc('review_task', { p_id: id, p_corrected: corrected, p_comment: comment, p_rating: rating })) !== true) throw new Error('refused')
+}
+export const setGoal = async (id, points) => got(points
+  ? await db().from('goals').upsert({ user_id: id, week_points: points })
+  : await db().from('goals').delete().eq('user_id', id))
+
+export const allLists = async () => got(await db().from('word_lists').select('*').order('created_at', { ascending: false }))
+export const saveList = async (id, list) => got(id ? await db().from('word_lists').update(list).eq('id', id) : await db().from('word_lists').insert(list))
+export const deleteList = async id => got(await db().from('word_lists').delete().eq('id', id))
+
+// "sent", or the reason why not: not_configured, mail_failed, offline
+export async function mailTasks(ids) {
+  const { data, error } = await db().functions.invoke('notify-task', { body: { ids } })
+  if (!error) return data.code
+  const body = await error.context?.json?.().catch(() => null)
+  return body?.code ?? 'offline'
+}

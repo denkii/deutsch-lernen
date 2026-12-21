@@ -1,12 +1,13 @@
 // Tests, results, progress and the account page.
 import { h, de, button, icon, bar, sign, toast, date } from '../ui.js'
-import { levels, levelById, lessonById } from '../../data/index.js'
-import { store, addTest, addPoints, setStep, setProfile, signIn, signOut, changePassword, syncNow, isAdmin } from '../store.js'
+import { STEPS, levels, levelById, lessonById } from '../../data/index.js'
+import { store, addTest, addPoints, setStep, setProfile, signIn, signOut, changePassword, syncNow } from '../store.js'
+import { isAdmin } from '../admin.js'
 import { pointsOn, streak, dayKey } from '../state.js'
 import { lessonTest, levelTest, grade } from '../quiz.js'
 import { field } from '../question.js'
 import { stop, hasVoice } from '../speech.js'
-import { textPanel, audioPanel, STEPS } from './learn.js'
+import { textPanel, audioPanel } from './learn.js'
 import { emailResult, pdfFile, download, canShare } from '../mail.js'
 
 const history = () => Object.entries(store.state.tests).sort((a, b) => b[1].t - a[1].t)
@@ -148,7 +149,7 @@ export function accountView() {
     return h('div', {}, h('h1', {}, 'Account'), form, settings)
   }
   const sync = h('p', { id: 'sync' }, syncText())
-  const admin = h('div', { class: 'panel', hidden: true }, h('h2', {}, 'Admin'), h('p', {}, 'See how everyone is getting on.'), h('a', { class: 'btn', href: '#/admin' }, 'All learners'))
+  const admin = h('div', { class: 'panel', hidden: true }, h('h2', {}, 'Admin'), h('p', {}, 'Give tasks, correct texts and see how everyone is getting on.'), h('a', { class: 'btn', href: '#/admin' }, 'Open the admin area'))
   isAdmin().then(yes => { admin.hidden = !yes }, () => {})
   const pw = h('form', { class: 'panel form', onsubmit: async e => { e.preventDefault(); const f = e.target, err = await changePassword(String(new FormData(f).get('password'))).catch(() => 'No connection.'); status.textContent = err ?? 'Password changed.'; if (!err) f.reset() } },
     h('h2', {}, 'Change password'), h('input', { type: 'email', value: store.user.email, autocomplete: 'username', hidden: true, readonly: true }), h('label', {}, 'New password, at least 8 characters', h('input', { type: 'password', name: 'password', required: true, minlength: '8', autocomplete: 'new-password' })), h('button', { class: 'btn quiet' }, 'Change password'), status)

@@ -15,10 +15,11 @@ export function same(given, accepted) {
 }
 
 // Marks each word of the target as heard or missed (longest common subsequence).
-export function diffWords(given, target) {
+// "exact" also counts capital letters and punctuation.
+export function diffWords(given, target, exact = false) {
   const words = target.split(/\s+/).filter(Boolean)
-  const g = normalize(given).split(' ').filter(Boolean)
-  const w = words.map(normalize)
+  const g = exact ? given.split(/\s+/).filter(Boolean) : normalize(given).split(' ').filter(Boolean)
+  const w = exact ? words : words.map(normalize)
   const L = Array.from({ length: w.length + 1 }, () => Array(g.length + 1).fill(0))
   for (let i = w.length - 1; i >= 0; i--)
     for (let j = g.length - 1; j >= 0; j--)

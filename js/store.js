@@ -3,6 +3,8 @@ import { emptyState, clean, mergeState, loadLocal, saveLocal, dropLocal, dayKey 
 import { review } from './srs.js'
 import { syncOnce } from './sync-core.js'
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js'
+import { taskState, progressOf } from './tasks.js'
+import { useLists } from '../data/index.js'
 
 const GUEST = 'guest'
 const device = (() => {
@@ -10,7 +12,9 @@ const device = (() => {
   try { const k = 'deutsch-lernen:device'; const d = localStorage.getItem(k) || fresh; localStorage.setItem(k, d); return d } catch { return fresh }
 })()
 
-export const store = { state: loadLocal(GUEST), user: null, sync: 'off', storageOk: true }
+// What an admin set for this learner. "loaded" is no, yes or error.
+const noWork = () => ({ tasks: [], lists: [], goal: null, loaded: 'no' })
+export const store = { state: loadLocal(GUEST), user: null, sync: 'off', storageOk: true, work: noWork() }
 const listeners = new Set()
 export const onChange = fn => { listeners.add(fn); return () => listeners.delete(fn) }
 const notify = () => listeners.forEach(f => f())
@@ -78,6 +82,7 @@ export function syncNow() {
       store.state = mergeState(store.state, merged) // answers given while syncing stay
       saveLocal(user, store.state)
       store.sync = 'ok'
+      reportDone().catch(e => console.warn('tasks', e?.message))
       return true
     } catch (e) {
       console.warn('sync', e?.message)
@@ -87,21 +92,71 @@ export function syncNow() {
   })())
 }
 
+// ---- tasks: the server has the original, the device keeps a copy for being offline ----
+const workKey = id => `deutsch-lernen:work:${id}`
+function setWork(work) { store.work = work; useLists(work.lists) }
+function keepWork(user) { try { localStorage.setItem(workKey(user), JSON.stringify(store.work)) } catch { /* full or blocked: it is loaded again next time */ } }
+function savedWork(user) {
+  try {
+    const w = JSON.parse(localStorage.getItem(workKey(user)))
+    return Array.isArray(w?.tasks) && Array.isArray(w.lists) ? { ...noWork(), ...w } : noWork()
+  } catch { return noWork() }
+}
+const fetched = ({ data, error }) => { if (error) throw error; return data }
+
+export async function loadWork() {
+  const user = store.user?.id
+  if (!user || !client) return
+  try {
+    const [tasks, lists, goal] = (await Promise.all([
+      client.from('tasks').select('*').eq('user_id', user).order('created_at', { ascending: false }).limit(200),
+      client.from('word_lists').select('id,title,words'),
+      client.from('goals').select('week_points').eq('user_id', user).maybeSingle(),
+    ])).map(fetched)
+    if (store.user?.id !== user) return
+    setWork({ tasks, lists, goal: goal?.week_points ?? null, loaded: 'yes' })
+    keepWork(user)
+    await reportDone()
+  } catch (e) {
+    console.warn('tasks', e?.message)
+    if (store.user?.id === user && store.work.loaded === 'no') store.work = { ...store.work, loaded: 'error' }
+  }
+  notify()
+}
+// Lessons, tests and words tick themselves off; the server is told once.
+async function reportDone() {
+  const user = store.user?.id
+  for (const task of store.work.tasks) {
+    if (task.kind === 'text' || task.done_at || taskState(task, store.state, store.work.lists) !== 'done') continue
+    const { score } = progressOf(task, store.state, store.work.lists)
+    fetched(await client.rpc('finish_task', { p_id: task.id, p_score: score }))
+    if (store.user?.id !== user) return
+    task.done_at = new Date().toISOString(); task.score = score
+    keepWork(user)
+  }
+}
+export async function handIn(id, text) {
+  if (fetched(await client.rpc('hand_in_task', { p_id: id, p_answer: text })) !== true) throw new Error('refused')
+  await loadWork()
+}
+
 function enter(user) {
   if (store.user?.id === user.id) return
   store.user = { id: user.id, email: user.email }
   store.state = mergeState(loadLocal(user.id), loadLocal(GUEST))
   if (saveLocal(user.id, store.state)) dropLocal(GUEST)
+  setWork(savedWork(user.id))
   notify()
   syncNow()
+  loadWork()
 }
 export async function startAccount() {
   if (!client) return
   const { data } = await client.auth.getSession()
   if (data?.session?.user) enter(data.session.user)
   client.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' && store.user) leave() })
-  addEventListener('online', syncNow)
-  document.addEventListener('visibilitychange', syncNow)
+  addEventListener('online', () => { syncNow(); loadWork() })
+  document.addEventListener('visibilitychange', () => { syncNow(); if (!document.hidden) loadWork() })
 }
 export async function signIn(email, password) {
   if (!client) return 'offline'
@@ -110,7 +165,7 @@ export async function signIn(email, password) {
   enter(data.user)
   return null
 }
-function leave() { store.user = null; store.sync = 'off'; store.state = loadLocal(GUEST); notify() }
+function leave() { store.user = null; store.sync = 'off'; store.state = loadLocal(GUEST); setWork(noWork()); notify() }
 // Progress stays on the device only if it could not be saved online.
 export async function signOut() {
   clearTimeout(timer)
@@ -119,23 +174,12 @@ export async function signOut() {
   const saved = await syncNow()
   await client.auth.signOut({ scope: 'local' })
   if (saved) dropLocal(user)
+  dropLocal(`work:${user}`)
   if (store.user) leave()
   return saved
 }
 export async function changePassword(password) {
   const { error } = await client.auth.updateUser({ password })
   return error ? error.message : null
-}
-// ---- admin: the database decides who gets an answer ----
-export async function isAdmin() {
-  if (!client || !store.user) return false
-  const { data, error } = await client.rpc('is_admin')
-  return !error && data === true
-}
-export async function learners() {
-  if (!client) throw new Error('offline')
-  const { data, error } = await client.rpc('learner_overview')
-  if (error) throw error
-  return data
 }
 export { emptyState, clean }

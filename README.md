@@ -14,6 +14,11 @@ No build step. `npm start` serves the site on http://localhost:4321, `npm test` 
 
 ## Accounts and email
 
-Accounts are created in the Supabase dashboard (Authentication, Users, Add user). To switch on email, store a Resend key as the Edge Function secret `RESEND_API_KEY`. With your own domain verified at Resend, also set `RESULT_FROM`. The function only ever writes to the signed-in learner's own address.
+Accounts are created in the Supabase dashboard (Authentication, Users, Add user).
 
-An admin account gets a read-only page with everybody's progress, points and test results (Account, All learners). Notes, written texts and single answers are never sent to it. To make an account an admin, add its user id to the table `private.admins` in the SQL editor; delete the row to take the right away.
+An admin account gets the admin area (Account, Open the admin area): give tasks to one person or everyone, correct texts, make word lists, set weekly goals and see progress, points and test results. Notes, texts that were not handed in for a task, and single answers are never sent to it. To make an account an admin, add its user id to the table `private.admins` in the SQL editor; delete the row to take the right away.
+
+Two Edge Functions send email: `notify-task` tells a learner about a new task (admins only), `send-result` sends a test result as PDF to the signed-in learner. Both stay silent until these secrets are set under Edge Functions, Secrets:
+
+- `BREVO_API_KEY` and `MAIL_FROM`: a key from Brevo and the sender address confirmed there. Works without a domain.
+- or `RESEND_API_KEY` and `RESULT_FROM`: Resend needs a verified domain to write to anyone but its own account holder.

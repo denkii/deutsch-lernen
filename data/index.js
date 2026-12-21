@@ -9,6 +9,9 @@ export const levels = [a1, a2, b1, b2, c1, c2]
 export const levelById = id => levels.find(l => l.id === id)
 export const lessonById = id => levels.flatMap(l => l.lessons).find(l => l.id === id)
 
+// The seven stops of a lesson
+export const STEPS = [['words', 'Words'], ['grammar', 'Grammar'], ['practice', 'Practice'], ['reading', 'Reading'], ['listening', 'Listening'], ['writing', 'Writing'], ['speaking', 'Speaking']]
+
 // "der Tisch, -e | table | Der Tisch ist groß." → an object the views can use
 export function parseWord(line, lessonId = '') {
   const [head, en, example] = line.split(' | ').map(s => s.trim())
@@ -23,8 +26,13 @@ export const wordsOf = lesson => lesson.words.map(w => parseWord(w, lesson.id))
 const byId = new Map()
 export function wordById(id) {
   if (!byId.size) for (const l of levels) for (const le of l.lessons) for (const w of wordsOf(le)) byId.set(w.id, w)
-  return byId.get(id)
+  return byId.get(id) ?? own.get(id)
 }
+
+// Word lists an admin made. Their words get ids of their own, so they never mix with course words.
+let own = new Map()
+export const listWords = list => list.words.map(w => parseWord([w.de, w.en, w.example].filter(Boolean).join(' | '), `l-${list.id}`))
+export function useLists(lists) { own = new Map(lists.flatMap(listWords).map(w => [w.id, w])) }
 
 // Three questions per level, easiest first. The first option is the right one.
 export const placement = [

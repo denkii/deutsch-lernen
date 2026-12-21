@@ -1,15 +1,16 @@
 // Home, level overview, lessons and word review.
 import { h, de, button, icon, word, pluralText, bar, sign } from '../ui.js'
-import { levels, levelById, lessonById, wordsOf, wordById, placement } from '../../data/index.js'
+import { STEPS, levels, levelById, lessonById, wordsOf, wordById, listWords, placement } from '../../data/index.js'
 import { store, setStep, stepScore, reviewWord, setNote, setProfile, addPoints } from '../store.js'
 import { pointsOn, streak, dayKey } from '../state.js'
 import { due } from '../srs.js'
 import { toQuestion, wordQuestions, reviewQuestion, suggestLevel } from '../quiz.js'
 import { runner } from '../question.js'
 import { speak, hasVoice } from '../speech.js'
+import { stepsDone, nextStep as nextOf } from '../tasks.js'
+import { myTasks, weekGoal } from './tasks.js'
 
-export const STEPS = [['words', 'Words'], ['grammar', 'Grammar'], ['practice', 'Practice'], ['reading', 'Reading'], ['listening', 'Listening'], ['writing', 'Writing'], ['speaking', 'Speaking']]
-const doneSteps = lesson => STEPS.filter(([s]) => stepScore(`${lesson.id}/${s}`) !== undefined).length
+const doneSteps = lesson => stepsDone(store.state.steps, lesson.id)
 export const levelPassed = level => (stepScore(`${level.id}/test`) ?? 0) >= 60
 const levelOf = lesson => levelById(lesson.id.slice(0, 2))
 const go = path => { location.hash = path }
@@ -18,7 +19,8 @@ const speakIcon = text => h('button', { type: 'button', class: 'icon-btn', 'aria
 const voiceNote = () => (hasVoice() ? null : h('p', { class: 'note voice-note' }, 'This device has no German voice yet. Add one in its language or text-to-speech settings to hear the texts.'))
 
 function nextLesson(level) { return level.lessons.find(l => doneSteps(l) < STEPS.length) }
-const nextStep = lesson => STEPS.find(([s]) => stepScore(`${lesson.id}/${s}`) === undefined)?.[0] ?? 'words'
+const nextStep = lesson => nextOf(store.state.steps, lesson.id)
+const myLevel = () => levelById(store.state.profile.level) ?? levels[0]
 
 export function home() {
   const level = levelById(store.state.profile.level) ?? levels[0]
@@ -31,14 +33,14 @@ export function home() {
   const n = lesson && level.lessons.indexOf(lesson) + 1
   return h('div', {},
     h('section', { class: 'scene' },
-      h('h1', { lang: 'de' }, name ? `${hello}, ${name}!` : `${hello}!`),
+      h('h1', { lang: 'de' }, name ? `${hello}, ${name}!` : `${hello}!`), myTasks(),
       lesson
         ? sign(lesson.title, `${lesson.en}. Lesson ${n} of ${level.lessons.length} in ${level.name}`, { cls: 'hero', href: `#/lesson/${lesson.id}/${nextStep(lesson)}` })
         : sign(level.name, levelPassed(level) ? 'Level finished. Choose the next one below.' : 'All lessons done. Time for the level test.', { cls: 'hero', href: levelPassed(level) ? '#/' : `#/test/level/${level.id}` }),
       h('div', { class: 'row centre' }, lesson && h('a', { class: 'btn', href: `#/lesson/${lesson.id}/${nextStep(lesson)}` }, doneSteps(lesson) ? 'Continue lesson' : 'Start lesson'),
         !started && h('a', { class: 'btn quiet', href: '#/placement' }, 'Find my level'))),
     h('section', { class: 'today' },
-      h('div', {}, h('p', {}, h('strong', {}, `${today} of ${goal}`), ' points today'), bar(today, goal, 'Points today'), h('p', { class: 'muted' }, days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'One right answer is one point.')),
+      h('div', {}, h('p', {}, h('strong', {}, `${today} of ${goal}`), ' points today'), bar(today, goal, 'Points today'), h('p', { class: 'muted' }, days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'One right answer is one point.'), weekGoal()),
       h('div', {}, h('p', {}, h('strong', {}, String(waiting)), waiting === 1 ? ' word to review' : ' words to review'), waiting ? h('a', { class: 'btn quiet', href: '#/words' }, 'Review words') : h('p', { class: 'muted' }, 'Words you learn come back here when it is time to repeat them.'))),
     h('section', {}, h('h2', {}, 'All levels'), h('div', { class: 'signs' }, levels.map(l => sign(l.name, l.title, { href: `#/level/${l.id}`, tag: 'h3', cls: l === level ? 'current' : 'side', done: levelPassed(l), label: `${l.name}: ${l.en}${levelPassed(l) ? ', finished' : ''}` })))))
 }
@@ -83,14 +85,33 @@ export function lessonView(id, step) {
   return h('div', {}, h('a', { class: 'back', href: `#/level/${level.id}` }, icon('back'), `${level.name} lessons`), h('header', { class: 'lesson-head' }, de(lesson.title, 'h1'), h('p', { class: 'muted' }, lesson.en)), tabs, body)
 }
 
+const wordTable = words => [h('p', { class: 'legend' }, ['der', 'die', 'das'].map(a => h('span', { lang: 'de', class: `g-${a}` }, a)), ' Each gender has its own colour.'),
+  h('ul', { class: 'words' }, words.map(w => h('li', {}, speakIcon(w.de), h('div', {}, h('p', {}, word(w), h('span', { class: 'muted' }, ` ${pluralText(w)}`)), h('p', {}, w.en), w.example && de(w.example, 'p', 'example')))))]
+
+// A word list somebody made for the learner; its words join the word trainer.
+export function listView(id) {
+  const list = store.work.lists.find(l => l.id === id)
+  if (!list) return null
+  const words = listWords(list), box = h('div', {})
+  const start = () => {
+    const panel = h('div', { class: 'panel' })
+    box.replaceChildren(panel); scrollTo({ top: 0 })
+    runner(panel, wordQuestions(null, myLevel(), Math.random, words), {
+      onEach: (q, ok) => reviewWord(q.wordId, ok),
+      onDone: r => panel.replaceChildren(h('h2', { lang: 'de' }, 'Gut gemacht!'), h('p', {}, `${r.right} of ${r.total} right at the first try. The words are now in your word trainer.`), h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/' }, 'Back to learning'), button('Practise again', start, 'btn quiet'))),
+    })
+  }
+  box.append(...[h('p', {}, 'Listen to each word and say it aloud. Then practise: every word goes into your word trainer.'), voiceNote(), ...wordTable(words), button('Practise these words', start)].filter(Boolean))
+  return h('div', {}, h('a', { class: 'back', href: '#/' }, icon('back'), 'Home'), h('h1', {}, list.title), box)
+}
+
 const PARTS = {
   words(lesson, level, { quiz, body }) {
     const words = wordsOf(lesson)
     const start = () => body.replaceChildren(quiz(wordQuestions(lesson, level), (q, ok) => reviewWord(q.wordId, ok)))
     return [h('p', {}, 'Listen to each word and say it aloud. Then practise: every word goes into your word trainer.'), voiceNote(),
-      h('p', { class: 'legend' }, ['der', 'die', 'das'].map(a => h('span', { lang: 'de', class: `g-${a}` }, a)), ' Each gender has its own colour.'),
-      h('ul', { class: 'words' }, words.map(w => h('li', {}, speakIcon(w.de), h('div', {}, h('p', {}, word(w), h('span', { class: 'muted' }, ` ${pluralText(w)}`)), h('p', {}, w.en), de(w.example, 'p', 'example'))))),
-      button('Practise these words', start)]
+      wordTable(words),
+      button('Practise these words', start)].flat()
   },
   grammar(lesson, level, { finish }) {
     const g = lesson.grammar
@@ -137,7 +158,7 @@ export function wordsView() {
     const panel = h('div', { class: 'panel' })
     box.replaceChildren(panel)
     const list = ids.slice(0, 20)
-    runner(panel, list.map(id => reviewQuestion(wordById(id), levelById(id.slice(0, 2)), store.state.cards[id].box)), {
+    runner(panel, list.map(id => reviewQuestion(wordById(id), levelById(id.slice(0, 2)) ?? myLevel(), store.state.cards[id].box)), {
       onEach: (q, ok) => reviewWord(q.wordId, ok),
       onDone: r => { const more = due(store.state.cards).filter(wordById).length
         panel.replaceChildren(h('h2', { lang: 'de' }, 'Gut gemacht!'), h('p', {}, `${r.right} of ${r.total} right at the first try.`), h('div', { class: 'row' }, more ? button(`Review ${Math.min(20, more)} more`, () => start(due(store.state.cards).filter(wordById))) : h('a', { class: 'btn', href: '#/' }, 'Back to learning'))) },
