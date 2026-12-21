@@ -55,11 +55,12 @@ footer { max-width: 46rem; margin: 0 auto; padding: 1rem; color: var(--soft); fo
 
 .level-head { display: grid; gap: 1.25rem; margin: .5rem 0 1.5rem; align-items: center; } .level-head .sign-name { font-size: 2.6rem; }
 .route { list-style: none; margin: 0 0 1.5rem; padding: 0; position: relative; } .route::before { content: ''; position: absolute; left: 1.2rem; top: 1.5rem; bottom: 1.5rem; width: 4px; background: var(--line); }
-.route a, .list a { display: flex; align-items: center; gap: 1rem; padding: .7rem 0; text-decoration: none; position: relative; }
+.route a, .list a, .list .plain { display: flex; align-items: center; gap: 1rem; padding: .7rem 0; text-decoration: none; position: relative; }
 .stop { width: 2.65rem; height: 2.65rem; border-radius: 50%; display: grid; place-items: center; background: var(--paper); border: 3px solid var(--soft); font-weight: 700; flex: none; }
 .part .stop { background: var(--sign); color: var(--sign-ink); border-color: var(--sign-ink); } .full .stop { background: var(--ink); color: var(--sky); border-color: var(--ink); }
 .stop-text { display: grid; flex: 1; min-width: 0; line-height: 1.35; } .stop-text strong { font-size: 1.125rem; } .stop-text span { color: var(--soft); font-size: .9375rem; }
 .list { list-style: none; margin: 0; padding: 0 1.25rem; background: var(--paper); border-radius: 8px; } .list li + li { border-top: 1px solid var(--line); }
+.list.flat { padding: 0; }
 .score { font-weight: 700; white-space: nowrap; } .score.ok { color: var(--ok); }
 
 .lesson-head h1 { margin-bottom: 0; }

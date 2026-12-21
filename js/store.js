@@ -126,4 +126,16 @@ export async function changePassword(password) {
   const { error } = await client.auth.updateUser({ password })
   return error ? error.message : null
 }
+// ---- admin: the database decides who gets an answer ----
+export async function isAdmin() {
+  if (!client || !store.user) return false
+  const { data, error } = await client.rpc('is_admin')
+  return !error && data === true
+}
+export async function learners() {
+  if (!client) throw new Error('offline')
+  const { data, error } = await client.rpc('learner_overview')
+  if (error) throw error
+  return data
+}
 export { emptyState, clean }

@@ -1,12 +1,12 @@
 // Tests, results, progress and the account page.
 import { h, de, button, icon, bar, sign, toast, date } from '../ui.js'
 import { levels, levelById, lessonById } from '../../data/index.js'
-import { store, addTest, addPoints, setStep, setProfile, signIn, signOut, changePassword, syncNow } from '../store.js'
+import { store, addTest, addPoints, setStep, setProfile, signIn, signOut, changePassword, syncNow, isAdmin } from '../store.js'
 import { pointsOn, streak, dayKey } from '../state.js'
 import { lessonTest, levelTest, grade } from '../quiz.js'
 import { field } from '../question.js'
 import { stop, hasVoice } from '../speech.js'
-import { textPanel, audioPanel, STEPS, levelPassed } from './learn.js'
+import { textPanel, audioPanel, STEPS } from './learn.js'
 import { emailResult, pdfFile, download, canShare } from '../mail.js'
 
 const history = () => Object.entries(store.state.tests).sort((a, b) => b[1].t - a[1].t)
@@ -106,15 +106,27 @@ export function resultView(id) {
     h('div', { class: 'row' }, h('a', { class: 'btn', href: `#/test/${r.kind}/${r.ref}` }, r.passed ? 'Take it again' : 'Try again'), h('a', { class: 'btn quiet', href: '#/' }, 'Back to learning')))
 }
 
+export const facts = rows => h('dl', { class: 'facts' }, rows.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v)))))
+// Lessons done per level. "started" leaves out untouched levels and the links; null if nothing is left.
+export function levelBars(steps, { started = false } = {}) {
+  const rows = levels.map(l => {
+    const max = l.lessons.length * STEPS.length, n = l.lessons.reduce((k, x) => k + STEPS.filter(([s]) => steps[`${x.id}/${s}`]).length, 0)
+    const passed = (steps[`${l.id}/test`]?.s ?? 0) >= 60
+    if (started && !n && !passed) return null
+    return h('li', {}, started ? h('span', {}, l.name) : h('a', { href: `#/level/${l.id}` }, l.name), bar(n, max, `${l.name} lessons`), h('span', {}, passed ? 'Test passed' : `${Math.round((n / max) * 100)} %`))
+  }).filter(Boolean)
+  return rows.length ? h('ul', { class: 'points' }, rows) : null
+}
+
 export function progressView() {
   const st = store.state, now = new Date()
   const week = Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i, 12))
   const pts = week.map(d => pointsOn(st, dayKey(d))), top = Math.max(st.profile.goal, ...pts)
   const total = Object.keys(st.days).reduce((n, d) => n + pointsOn(st, d), 0), list = history()
   return h('div', {}, h('h1', {}, 'My progress'),
-    h('dl', { class: 'facts' }, [['Days in a row', streak(st)], ['Points in total', total], ['Words collected', Object.keys(st.cards).length], ['Tests passed', list.filter(([, r]) => r.passed).length]].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v))))),
+    facts([['Days in a row', streak(st)], ['Points in total', total], ['Words collected', Object.keys(st.cards).length], ['Tests passed', list.filter(([, r]) => r.passed).length]]),
     h('h2', {}, 'This week'), h('ol', { class: 'week' }, week.map((d, i) => h('li', {}, h('span', { class: 'n' }, String(pts[i])), h('span', { class: pts[i] >= st.profile.goal ? 'col full' : 'col', style: `height:${Math.max(3, (pts[i] / top) * 100)}px` }), h('span', {}, d.toLocaleDateString('en-GB', { weekday: 'short' }))))), h('p', { class: 'muted' }, `Your goal is ${st.profile.goal} points a day.`),
-    h('h2', {}, 'Levels'), h('ul', { class: 'points' }, levels.map(l => { const max = l.lessons.length * STEPS.length, n = l.lessons.reduce((k, x) => k + STEPS.filter(([s]) => st.steps[`${x.id}/${s}`]).length, 0); return h('li', {}, h('a', { href: `#/level/${l.id}` }, l.name), bar(n, max, `${l.name} lessons`), h('span', {}, levelPassed(l) ? 'Test passed' : `${Math.round((n / max) * 100)} %`)) })),
+    h('h2', {}, 'Levels'), levelBars(st.steps),
     list.length > 0 && [h('h2', {}, 'Test results'), h('ul', { class: 'list' }, list.map(resultRow))])
 }
 
@@ -135,9 +147,11 @@ export function accountView() {
     h('label', {}, 'Email', h('input', { type: 'email', name: 'email', required: true, autocomplete: 'username' })), h('label', {}, 'Password', h('input', { type: 'password', name: 'password', required: true, autocomplete: 'current-password' })), btn, status)
     return h('div', {}, h('h1', {}, 'Account'), form, settings)
   }
-  const sync = h('p', {}, syncText())
+  const sync = h('p', { id: 'sync' }, syncText())
+  const admin = h('div', { class: 'panel', hidden: true }, h('h2', {}, 'Admin'), h('p', {}, 'See how everyone is getting on.'), h('a', { class: 'btn', href: '#/admin' }, 'All learners'))
+  isAdmin().then(yes => { admin.hidden = !yes }, () => {})
   const pw = h('form', { class: 'panel form', onsubmit: async e => { e.preventDefault(); const f = e.target, err = await changePassword(String(new FormData(f).get('password'))).catch(() => 'No connection.'); status.textContent = err ?? 'Password changed.'; if (!err) f.reset() } },
     h('h2', {}, 'Change password'), h('input', { type: 'email', value: store.user.email, autocomplete: 'username', hidden: true, readonly: true }), h('label', {}, 'New password, at least 8 characters', h('input', { type: 'password', name: 'password', required: true, minlength: '8', autocomplete: 'new-password' })), h('button', { class: 'btn quiet' }, 'Change password'), status)
-  return h('div', {}, h('h1', {}, 'Account'), h('div', { class: 'panel' }, h('h2', {}, 'Signed in'), h('p', {}, store.user.email), sync, h('div', { class: 'row' }, button('Save now', async () => { sync.textContent = 'Saving …'; await syncNow(); sync.textContent = syncText() }, 'btn quiet'),
-    button('Sign out', async () => { const saved = await signOut(); toast(saved ? 'Signed out' : 'Signed out. Unsaved progress stays on this device until you sign in again.'); location.hash = '#/' }, 'btn quiet'))), settings, pw)
+  return h('div', {}, h('h1', {}, 'Account'), h('div', { class: 'panel' }, h('h2', {}, 'Signed in'), h('p', {}, store.user.email), sync, h('div', { class: 'row' }, button('Save now', syncNow, 'btn quiet'),
+    button('Sign out', async () => { const saved = await signOut(); toast(saved ? 'Signed out' : 'Signed out. Unsaved progress stays on this device until you sign in again.'); location.hash = '#/' }, 'btn quiet'))), admin, settings, pw)
 }
