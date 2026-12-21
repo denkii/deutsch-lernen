@@ -1,9 +1,11 @@
 // Reads German aloud with the voices already on the device.
 const synth = globalThis.speechSynthesis
 let voices = [], run = 0
+// Standard German first, then the better-sounding voices
+const rank = v => (/^de[-_]DE/i.test(v.lang) ? 2 : 0) + (/natural|premium|enhanced|google|siri/i.test(v.name) ? 1 : 0)
 function load() {
   voices = (synth?.getVoices() ?? []).filter(v => /^de([-_]|$)/i.test(v.lang))
-    .sort((a, b) => /natural|premium|enhanced|google|siri/i.test(b.name) - /natural|premium|enhanced|google|siri/i.test(a.name))
+    .sort((a, b) => rank(b) - rank(a))
 }
 load()
 // Browsers load their voices a moment late, so the "no voice" note may have to go again.
