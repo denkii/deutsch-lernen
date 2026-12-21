@@ -103,3 +103,12 @@ export function lastDays(state, n, today = new Date()) {
   })
 }
 export const weekPoints = (state, today = new Date()) => lastDays(state, ((today.getDay() + 6) % 7) + 1, today).reduce((n, d) => n + d.points, 0)
+// Monday to Sunday of this week, for the dots on the home page.
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+export function weekDots(state, today = new Date()) {
+  const from = (today.getDay() + 6) % 7
+  return DAY_NAMES.map((name, i) => {
+    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - from + i, 12)
+    return { name, label: name[0], done: pointsOn(state, dayKey(day)) > 0, today: i === from, future: i > from }
+  })
+}

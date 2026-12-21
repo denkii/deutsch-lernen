@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fullPlural } from '../js/ui.js'
+import { fullPlural, ringParts } from '../js/ui.js'
 import { levels, wordsOf } from '../data/index.js'
 const p = (word, plural) => fullPlural({ word, plural })
 test('plurals are written out', () => {
@@ -17,4 +17,8 @@ test('the app is called D Learning', async () => {
   assert.equal(m.name, 'D Learning Plattform'); assert.equal(m.short_name, 'D Learning')
   const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8')
   assert.ok(page.includes('<title>D Learning</title>')); assert.ok(page.includes('name="apple-mobile-web-app-title" content="D Learning"'))
+})
+test('the ring fills to the share of the goal', () => {
+  assert.equal(ringParts(5, 20).pct, 25); assert.equal(ringParts(30, 20).pct, 100); assert.equal(ringParts(3, 0).pct, 0)
+  assert.match(ringParts(5, 20).dash, /^[\d.]+ [\d.]+$/)
 })

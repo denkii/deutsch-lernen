@@ -1,5 +1,5 @@
 // Home, level overview, lessons and word review.
-import { h, de, button, icon, word, pluralText, bar, sign } from '../ui.js'
+import { h, de, button, icon, word, pluralText, bar, sign, ring } from '../ui.js'
 import { STEPS, levels, levelById, lessonById, wordsOf, wordById, listWords, placement } from '../../data/index.js'
 import { store, setStep, stepScore, reviewWord, setNote, setProfile, addPoints } from '../store.js'
 import { pointsOn, streak, dayKey } from '../state.js'
@@ -7,8 +7,8 @@ import { due } from '../srs.js'
 import { toQuestion, wordQuestions, reviewQuestion, wordGroups, suggestLevel } from '../quiz.js'
 import { runner } from '../question.js'
 import { speak, hasVoice } from '../speech.js'
-import { stepsDone, nextStep as nextOf } from '../tasks.js'
-import { myTasks, weekGoal } from './tasks.js'
+import { stepsDone, nextStep as nextOf, weekDots, weekPoints } from '../tasks.js'
+import { myTasks } from './tasks.js'
 import { planCard, lessonSay } from './speak.js'
 import { ownCards, duelCard } from './own.js'
 import { playWord, prepare } from '../voice.js'
@@ -27,28 +27,62 @@ const nextStep = lesson => nextOf(store.state.steps, lesson.id)
 const myLevel = () => levelById(store.state.profile.level) ?? levels[0]
 
 export function home() {
-  const level = levelById(store.state.profile.level) ?? levels[0]
-  const lesson = nextLesson(level)
+  const level = myLevel(), lesson = nextLesson(level)
   const hour = new Date().getHours(), hello = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend'
   const name = store.state.profile.name
-  const today = pointsOn(store.state, dayKey()), goal = store.state.profile.goal, days = streak(store.state)
+  const today = pointsOn(store.state, dayKey()), goal = store.state.profile.goal, left = goal - today
   const waiting = due(store.state.cards).filter(wordById).length
   const started = Object.keys(store.state.steps).length > 0
-  const n = lesson && level.lessons.indexOf(lesson) + 1
-  return h('div', {},
-    h('section', { class: 'scene' },
-      h('h1', { lang: 'de' }, name ? `${hello}, ${name}!` : `${hello}!`), myTasks(),
-      lesson
-        ? sign(lesson.title, `${lesson.en}. Lesson ${n} of ${level.lessons.length} in ${level.name}`, { cls: 'hero', href: `#/lesson/${lesson.id}/${nextStep(lesson)}` })
-        : sign(level.name, levelPassed(level) ? 'Level finished. Choose the next one below.' : 'All lessons done. Time for the level test.', { cls: 'hero', href: levelPassed(level) ? '#/' : `#/test/level/${level.id}` }),
-      h('div', { class: 'row centre' }, lesson && h('a', { class: 'btn', href: `#/lesson/${lesson.id}/${nextStep(lesson)}` }, doneSteps(lesson) ? 'Continue lesson' : 'Start lesson'),
-        !started && h('a', { class: 'btn quiet', href: '#/placement' }, 'Find my level'))),
+  const mark = document.querySelector('.brand .logo')?.cloneNode(true)
+  return h('div', { class: 'home' },
+    mark && h('p', { class: 'home-brand', 'aria-hidden': 'true' }, mark, 'D Learning'),
+    h('h1', { lang: 'de', class: 'hello' }, name ? `${hello}, ${name}!` : `${hello}!`),
+    h('p', { class: 'muted lead' }, left > 0 ? `${left} more ${left === 1 ? 'point' : 'points'} and today’s goal is done.` : ['Today’s goal is done. ', de('Schön!')]),
+    myTasks(),
+    todayCard(today, goal),
+    continueCard(level, lesson),
+    !started && h('p', {}, h('a', { class: 'btn quiet', href: '#/placement' }, 'Find my level')),
+    quickLinks(waiting),
     planCard(), duelCard(), ownCards(),
-    h('section', { class: 'today' },
-      h('div', {}, h('p', {}, h('strong', {}, `${today} of ${goal}`), ' points today'), bar(today, goal, 'Points today'), h('p', { class: 'muted' }, days ? `${days} ${days === 1 ? 'day' : 'days'} in a row` : 'One right answer is one point.'), weekGoal()),
-      h('div', {}, h('p', {}, h('strong', {}, String(waiting)), waiting === 1 ? ' word to review' : ' words to review'), waiting ? h('a', { class: 'btn quiet', href: '#/words' }, 'Review words') : h('p', { class: 'muted' }, 'Words you learn come back here when it is time to repeat them.'))),
-    started && h('p', { class: 'more' }, h('a', { href: '#/speak' }, 'Speaking practice'), h('a', { href: '#/progress' }, 'My badges')),
-    h('section', {}, h('h2', {}, 'All levels'), h('div', { class: 'signs' }, levels.map(l => sign(l.name, l.title, { href: `#/level/${l.id}`, tag: 'h3', cls: l === level ? 'current' : 'side', done: levelPassed(l), label: `${l.name}: ${l.en}${levelPassed(l) ? ', finished' : ''}` })))))
+    h('section', {}, h('h2', {}, 'All levels'), h('div', { class: 'signs rail' }, levels.map(l => sign(l.name, l.title, { href: `#/level/${l.id}`, tag: 'h3', cls: l === level ? 'current' : 'side', done: levelPassed(l), label: `${l.name}: ${l.en}${levelPassed(l) ? ', finished' : ''}` })))))
+}
+
+// The coloured card: points of today as a ring, the streak and the week.
+function todayCard(today, goal) {
+  const days = streak(store.state), week = weekDots(store.state), n = weekPoints(store.state), weekGoal = store.work.goal ?? goal * 5
+  return h('section', { class: 'today-card', 'aria-label': 'Today' },
+    ring(today, goal, 'Points today', `of ${goal} points`),
+    h('div', { class: 'today-side' },
+      h('p', { class: 'streak' }, icon('flame'), days ? `${days}-day streak` : 'Start a streak today'),
+      h('ol', { class: 'dots', 'aria-label': 'This week' }, week.map(d => h('li', { class: [d.done && 'done', d.today && 'now'].filter(Boolean).join(' ') },
+        h('span', { 'aria-hidden': 'true' }, d.label), h('span', { class: 'sr' }, `${d.name}: ${d.done ? 'learned' : d.future ? 'still to come' : 'no points'}`)))),
+      h('p', { class: 'week-line' }, `${n} of ${weekGoal} points this week`)))
+}
+
+// The lesson she is on, as one big link; it turns into the lesson page when opened.
+function continueCard(level, lesson) {
+  if (!lesson) {
+    const passed = levelPassed(level)
+    return h('a', { class: 'continue', href: passed ? '#/progress' : `#/test/level/${level.id}` }, h('span', { class: 'continue-text' },
+      h('span', { class: 'muted small' }, `All lessons of ${level.name} done`), h('strong', { class: 'continue-title' }, passed ? 'Level finished' : 'Time for the level test'),
+      h('span', { class: 'muted small' }, passed ? 'Choose the next level below.' : 'Pass it to finish the level.')), h('span', { class: 'play', 'aria-hidden': 'true' }, icon('play')))
+  }
+  const n = level.lessons.indexOf(lesson) + 1, next = nextStep(lesson), stepName = STEPS.find(([s]) => s === next)?.[1] ?? ''
+  return h('a', { class: 'continue', href: `#/lesson/${lesson.id}/${next}`, style: 'view-transition-name: lesson-card' },
+    h('span', { class: 'continue-text' },
+      h('span', { class: 'muted small' }, `${doneSteps(lesson) ? 'Continue with' : 'Start'} ${level.name}, lesson ${n} of ${level.lessons.length}`),
+      h('strong', { class: 'continue-title', lang: 'de' }, lesson.title),
+      h('span', { class: 'muted small' }, `${lesson.en}. Next: ${stepName.toLowerCase()}`),
+      h('span', { class: 'segs', 'aria-hidden': 'true' }, STEPS.map(([s]) => h('i', { class: store.state.steps[`${lesson.id}/${s}`] ? 'on' : '' })))),
+    h('span', { class: 'play', 'aria-hidden': 'true' }, icon('play')))
+}
+
+function quickLinks(waiting) {
+  const tile = (href, ic, label, under) => h('a', { class: 'quick', href }, h('span', { class: 'quick-icon' }, icon(ic)), h('span', {}, h('strong', {}, label), h('span', { class: 'muted small' }, under)))
+  return h('nav', { class: 'quicks', 'aria-label': 'Practice' },
+    tile('#/words', 'words', 'Review', waiting ? `${waiting} ${waiting === 1 ? 'word' : 'words'} due` : 'All caught up'),
+    tile('#/speak', 'mic', 'Speak', 'Say it out loud'),
+    tile('#/progress', 'star', 'Badges', 'Your progress'))
 }
 
 export function levelView(id) {

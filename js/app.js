@@ -94,7 +94,7 @@ onChange(() => {
   watchBadges()
 })
 // A small tick for every tap on something that does something.
-document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .btn, #nav a, .sign a, a.sign, .choice, .token, .letter, .chip, label.look')) tap() }, true)
+document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .btn, #nav a, a.sign, .continue, .quick, .plan, .choice, .token, .letter, .chip, label.look')) tap() }, true)
 document.querySelector('.skip').addEventListener('click', () => main.focus())
 render()
 startAccount().catch(e => console.warn('account', e))

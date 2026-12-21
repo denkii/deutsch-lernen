@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { emptyState } from '../js/state.js'
 import { STEPS, levels, wordById, useLists, listWords } from '../data/index.js'
-import { taskState, progressOf, dueText, isLate, doneLate, taskHref, parseList, listText, weekPoints, lastDays, taskTitle } from '../js/tasks.js'
+import { taskState, progressOf, dueText, isLate, doneLate, taskHref, parseList, listText, weekPoints, lastDays, taskTitle, weekDots } from '../js/tasks.js'
 import { diffWords } from '../js/check.js'
 
 const today = new Date(2026, 11, 23, 9) // a Wednesday
@@ -75,4 +75,13 @@ test('every exercise gets a title that fits', () => {
 test('a correction marks capital letters and punctuation too', () => {
   assert.deepEqual(diffWords('ich habe ein hund', 'Ich habe einen Hund.', true).map(w => w.ok), [false, true, false, false])
   assert.deepEqual(diffWords('ich habe', 'Ich habe.').map(w => w.ok), [true, true])
+})
+test('the week as seven dots from Monday', () => {
+  const s = st({ days: { '2026-12-20': { a: 50 }, '2026-12-21': { a: 5 }, '2026-12-23': { a: 2, b: 3 } } })
+  const w = weekDots(s, today)
+  assert.deepEqual(w.map(d => d.label), ['M', 'T', 'W', 'T', 'F', 'S', 'S'])
+  assert.deepEqual(w.map(d => d.done), [true, false, true, false, false, false, false])
+  assert.deepEqual(w.map(d => d.today), [false, false, true, false, false, false, false])
+  assert.deepEqual(w.map(d => d.future), [false, false, false, true, true, true, true])
+  assert.equal(w[0].name, 'Monday')
 })

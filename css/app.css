@@ -182,3 +182,25 @@ audio { width: 100%; height: 2.75rem; margin: .5rem 0; } .said { font-size: 1.25
 .duel-line { display: grid; grid-template-columns: minmax(4rem, 8rem) 1fr auto; gap: .75rem; align-items: center; margin: .5rem 0; } .duel-line > span:first-child { overflow-wrap: anywhere; } .duel-line strong { min-width: 2.5rem; text-align: right; font-variant-numeric: tabular-nums; }
 .say-words { list-style: none; padding: 0; } .say-words li { padding: .75rem 0; border-top: 1px solid var(--line); } .say-words .record { margin: .5rem 0; } .field-name { font-weight: 700; margin: 0; } .how-to li { margin: .4rem 0; }
 .form label.check { display: flex; align-items: flex-start; gap: .75rem; } .form label.check > span { display: grid; gap: .15rem; } .form label.check .muted { font-weight: 400; } .form label.check input { flex: none; margin-top: .2rem; }
+
+/* home */
+.home-brand { display: flex; align-items: center; gap: .5rem; margin: 0 0 .75rem; font: 700 1.125rem/1 var(--display); } .home-brand .logo { width: 1.9rem; height: 1.9rem; }
+.hello { font-size: 2.5rem; margin: .5rem 0 .2rem; } .lead { margin-bottom: 1.25rem; } .small { font-size: .875rem; }
+.today-card { display: flex; align-items: center; gap: 1.25rem; background: var(--sign); color: var(--sign-ink); border-radius: var(--r); padding: 1.25rem; margin: 1rem 0; }
+.ring { position: relative; width: 7.25rem; height: 7.25rem; flex: none; } .ring svg { display: block; width: 100%; height: 100%; } .ring circle { fill: none; stroke: currentColor; stroke-width: 11; }
+.ring .track { opacity: .2; } .ring.empty .fill { display: none; } .ring .fill { stroke-linecap: round; transition: stroke-dasharray .9s var(--spring); animation: ring-in 1.2s var(--out); } @keyframes ring-in { from { stroke-dasharray: 0 289; } }
+.ring-in { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.15; font-size: .8125rem; } .ring-n { font: 700 2.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.today-side { display: grid; gap: .6rem; min-width: 0; } .streak { display: flex; align-items: center; gap: .35rem; margin: 0; font: 700 1.35rem/1.15 var(--display); } .streak .icon { width: 1.6rem; height: 1.6rem; fill: currentColor; stroke-width: 1.2; }
+.dots { display: grid; grid-template-columns: repeat(7, minmax(0, 1.4rem)); gap: .25rem; list-style: none; margin: 0; padding: 0; } .dots li { aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: .6875rem; font-weight: 700; border: 2px solid color-mix(in srgb, currentColor 35%, transparent); }
+.dots .done { background: currentColor; border-color: currentColor; } .dots .done [aria-hidden] { color: var(--sign); } .dots .now { border-color: currentColor; } .week-line { margin: 0; font-size: .875rem; }
+.continue { display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.15rem; margin: 0 0 1rem; background: var(--paper); border-radius: var(--r); box-shadow: var(--lift); color: var(--ink); text-decoration: none; transition: transform .5s var(--spring); }
+.continue-text { flex: 1; min-width: 0; display: grid; gap: .15rem; line-height: 1.35; } .continue-title { font: 700 1.55rem/1.15 var(--display); }
+.segs { display: flex; gap: 4px; margin-top: .6rem; } .segs i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); } .segs .on { background: var(--ink); }
+.play { width: 3.4rem; height: 3.4rem; flex: none; border-radius: 50%; background: var(--sign); color: var(--sign-ink); display: grid; place-items: center; } .play .icon { fill: currentColor; width: 1.4rem; height: 1.4rem; margin-left: .15rem; }
+.quicks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 0 0 1rem; }
+.quick { display: grid; gap: .55rem; align-content: start; padding: .9rem .8rem; background: var(--paper); border-radius: var(--r); color: var(--ink); text-decoration: none; line-height: 1.25; transition: transform .5s var(--spring); } .quick strong { display: block; }
+.quick-icon { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--sign); color: var(--sign-ink); display: grid; place-items: center; }
+.continue:active, .quick:active, .plan:active { transform: scale(.97); transition-duration: .08s; }
+.rail { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: .75rem; margin: 0 -1rem; padding: .25rem 1rem 1rem; scrollbar-width: none; } .rail > * { flex: 0 0 min(46%, 12rem); scroll-snap-align: start; }
+@media (min-width: 46rem) { .home-brand { display: none; } .rail { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; overflow: visible; } .hello { font-size: 3rem; } }
+@media (hover: hover) { .continue:hover, .quick:hover { box-shadow: var(--lift-2); } }
