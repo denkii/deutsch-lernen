@@ -6,7 +6,19 @@ const LEVEL: Record<string, string> = {
   b2: 'B2: natural German, also about abstract topics.',
   c1: 'C1: rich, idiomatic German.', c2: 'C2: German as with an educated native speaker.',
 }
-export const MODES = ['ask', 'talk', 'check', 'correct', 'words'] as const
+export const MODES = ['ask', 'talk', 'check', 'correct', 'words', 'role', 'summary'] as const
+
+// The scenes of the voice call and the role play tab. The keys are also listed on the page (js/tutor.js).
+export const ROLES: Record<string, { name: string; en: string; prompt: string }> = {
+  baeckerei: { name: 'In der Bäckerei', en: 'At the bakery', prompt: 'You are a friendly baker in a German bakery in the morning. The learner is a customer who wants to buy bread, rolls or cake.' },
+  arzt: { name: 'Beim Arzt', en: 'At the doctor', prompt: 'You work at a doctor\'s practice: first at the reception desk, then as the doctor. The learner is a patient who does not feel well.' },
+  wohnung: { name: 'Wohnung ansehen', en: 'Viewing a flat', prompt: 'You are a landlord showing a flat. The learner is interested in renting it and asks about rooms, rent and the area.' },
+  vorstellung: { name: 'Vorstellungsgespräch', en: 'Job interview', prompt: 'You lead a short, friendly job interview for a simple job. The learner is the applicant.' },
+  restaurant: { name: 'Im Restaurant', en: 'At a restaurant', prompt: 'You are a waiter in a German restaurant. The learner is a guest who orders food and drinks and pays at the end.' },
+  bahnhof: { name: 'Am Bahnhof', en: 'At the station', prompt: 'You work at the ticket desk of a German train station. The learner wants a ticket and asks about times and platforms.' },
+  smalltalk: { name: 'Smalltalk', en: 'Small talk', prompt: 'You are a friendly new neighbour. Chat about everyday things: the weather, the weekend, work, hobbies, food.' },
+  thema: { name: 'Über mein Lernthema', en: 'About my current lesson', prompt: 'You are a friendly German conversation partner. Talk with the learner about the topic of the lesson they are working on, and use its words and grammar as often as it feels natural.' },
+}
 export type Mode = typeof MODES[number]
 
 const BASE = `You are the tutor inside a website for learning German (levels A1 to C2, Standard German of Germany).
@@ -28,11 +40,22 @@ then one sentence about what is already good. If the text is correct, say so.`,
 the corrected German text, changing as little as possible, keeping the learner's words, line breaks and style, without bold or other marks;
 a line with only ---
 a friendly comment to the learner in simple English, two to four sentences: what is good, and the one or two rules to look at.`,
+  role: `This is a spoken role play; your words are read aloud. Play the other person in the scene and stay in it.
+Speak only German. One or two short sentences per turn, suited to the learner's level, often ending with a question. Never correct mistakes during the role play.
+If you do not understand, ask again in simple words. If the learner is stuck or uses English, give them a short German sentence they could say, then go on.
+Use words from the learner's current lesson when they fit the scene. If the learner's message is only "[start]", open the scene with a greeting.
+Plain sentences only: no lists, no bold, no emoji, no stage directions.`,
+  summary: `You get the transcript of a German role play between a learner and their conversation partner. Reply only with lines in exactly these forms, nothing else:
+✎ the learner's sentence with a mistake → the corrected sentence | why, in a few English words
+for the most important mistakes of the learner, at most five, then
++ a useful German word or phrase from the conversation | English
+for at most six words worth keeping. Nouns with their article. If the learner made no mistakes, write no ✎ lines.`,
   words: `You make a vocabulary list for the topic and number of words asked for. Reply only with lines in exactly this form:
 German | English | short German example sentence
 Nouns with article and plural after a comma: der Hund, -e | dog | Der Hund schläft. Plurals as endings: -e, -en, ¨-er, -s, or - if unchanged. Verbs in the infinitive, no article for other words. No numbering, no other text, no word twice.`,
 }
 
-export function systemPrompt(mode: Mode, level: string, topic: string) {
-  return [BASE, JOB[mode], `The learner's level is ${LEVEL[level] ?? LEVEL.a1}`, topic && `They are working on this right now:\n${topic}`].filter(Boolean).join('\n\n')
+export function systemPrompt(mode: Mode, level: string, topic: string, scenario = '') {
+  const scene = mode === 'role' && ROLES[scenario] && `The scene: ${ROLES[scenario].prompt}`
+  return [BASE, JOB[mode], scene, `The learner's level is ${LEVEL[level] ?? LEVEL.a1}`, topic && `They are working on this right now:\n${topic}`].filter(Boolean).join('\n\n')
 }

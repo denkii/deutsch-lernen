@@ -1,6 +1,8 @@
 // Talking to the AI tutor. Chats stay on this device; the server only counts how many questions were asked.
 import { client, store } from './store.js'
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js'
+import { levels } from '../data/index.js'
+import { currentLesson, lessonTopic } from './topic.js'
 
 const KEEP = 40, SEND = 12, SEND_CHARS = 9000
 const key = id => `deutsch-lernen:chat:${id}`
@@ -28,14 +30,17 @@ export function toSend(messages) {
 
 // Asks, and calls onText with the answer so far. Returns { text } or { code } with the reason why not:
 // signed_out, not_configured, limit, busy, bad_request, offline, stopped
-export async function ask({ mode, messages, level = store.state.profile.level, topic = '' }, { onText, signal } = {}) {
+// Without a page of its own to talk about, the tutor knows the lesson she is on.
+const myTopic = () => { const c = currentLesson(store.state, levels); return c ? lessonTopic(c.lesson, c.level) : '' }
+
+export async function ask({ mode, messages, level = store.state.profile.level, topic = '', scenario }, { onText, signal } = {}) {
   if (!store.user || !client) return { code: 'signed_out' }
   let text = ''
   try {
     const { data } = await client.auth.getSession()
     const res = await fetch(`${SUPABASE_URL}/functions/v1/tutor`, {
       method: 'POST', signal, headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data?.session?.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode, level, topic, messages: toSend(messages) }),
+      body: JSON.stringify({ mode, level, topic: topic || myTopic(), scenario, messages: toSend(messages) }),
     })
     if (!res.ok) return { code: res.status === 401 ? 'signed_out' : (await res.json().catch(() => null))?.code ?? 'busy' }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -54,7 +59,7 @@ export async function ask({ mode, messages, level = store.state.profile.level, t
 export const WHY = {
   signed_out: 'Sign in to talk to the tutor.',
   not_configured: 'The tutor is not switched on yet.',
-  limit: 'That was question 60 for today. The tutor is back tomorrow.',
+  limit: 'That was question 150 for today. The tutor is back tomorrow.',
   busy: 'The tutor has too much to do right now. Try again in a minute.',
   offline: 'No connection to the tutor. Check the internet and try again.',
   bad_request: 'This message is too long. Send a shorter one.',
@@ -79,4 +84,29 @@ export const spoken = text => text.split('\n').filter(l => !l.trim().startsWith(
 export function splitCorrection(text) {
   const [fixed, ...rest] = text.split(/\n\s*-{3,}\s*(?:\n|$)/)
   return { corrected: fixed.replace(/\*\*/g, '').trim(), comment: rest.join('\n').replace(/\*\*/g, '').trim() }
+}
+
+// The scenes of the voice call and of the role play tab, in the order of the server's list.
+export const ROLES = [
+  { id: 'baeckerei', name: 'In der Bäckerei', en: 'At the bakery' },
+  { id: 'arzt', name: 'Beim Arzt', en: 'At the doctor' },
+  { id: 'wohnung', name: 'Wohnung ansehen', en: 'Viewing a flat' },
+  { id: 'vorstellung', name: 'Vorstellungsgespräch', en: 'Job interview' },
+  { id: 'restaurant', name: 'Im Restaurant', en: 'At a restaurant' },
+  { id: 'bahnhof', name: 'Am Bahnhof', en: 'At the station' },
+  { id: 'smalltalk', name: 'Smalltalk', en: 'Small talk' },
+  { id: 'thema', name: 'Über mein Lernthema', en: 'About my current lesson' },
+]
+
+// "✎ wrong → right | why" and "+ word | English" lines after a call; anything else is left out.
+export function parseSummary(text) {
+  const fixes = [], words = []
+  for (const raw of String(text).split('\n')) {
+    const line = raw.replace(/\*\*/g, '').trim()
+    const fix = line.match(/^✎\s*(.+?)\s*(?:→|->)\s*(.+?)\s*(?:\|\s*(.*))?$/)
+    if (fix) { fixes.push({ wrong: fix[1], right: fix[2], why: (fix[3] ?? '').trim() }); continue }
+    const word = line.match(/^\+\s*(.+?)\s*\|\s*(.+)$/)
+    if (word) words.push({ de: word[1], en: word[2].trim() })
+  }
+  return { fixes, words }
 }

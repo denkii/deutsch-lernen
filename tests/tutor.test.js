@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { blocks, toSend, spoken, splitCorrection } from '../js/tutor.js'
+import { blocks, toSend, spoken, splitCorrection, parseSummary, ROLES, WHY } from '../js/tutor.js'
+import { readFileSync } from 'node:fs'
 
 const say = (role, content) => ({ role, content })
 test('answers become paragraphs, lists and bold words, nothing else', () => {
@@ -27,3 +28,18 @@ test('a correction for the teacher is split into text and comment', () => {
   assert.deepEqual(splitCorrection('Ich bin **müde**.\nTschüss!\n---\nGood work.'), { corrected: 'Ich bin müde.\nTschüss!', comment: 'Good work.' })
   assert.deepEqual(splitCorrection('Nur Text'), { corrected: 'Nur Text', comment: '' })
 })
+test('the call summary has fixes and words, and skips other lines', () => {
+  const s = parseSummary('✎ Ich habe gegeht → Ich bin gegangen | gehen takes sein\n+ das Brötchen | bread roll\nnoise')
+  assert.deepEqual(s.fixes, [{ wrong: 'Ich habe gegeht', right: 'Ich bin gegangen', why: 'gehen takes sein' }])
+  assert.deepEqual(s.words, [{ de: 'das Brötchen', en: 'bread roll' }])
+  assert.deepEqual(parseSummary(''), { fixes: [], words: [] })
+  assert.deepEqual(parseSummary('+ **die Brezel** | pretzel').words, [{ de: 'die Brezel', en: 'pretzel' }])
+})
+test('the role plays on the page are the ones the server knows', () => {
+  const server = readFileSync(new URL('../supabase/functions/tutor/prompts.ts', import.meta.url), 'utf8')
+  const ids = [...server.slice(server.indexOf('export const ROLES')).matchAll(/^  (\w+): \{/gm)].map(m => m[1])
+  assert.deepEqual(ROLES.map(r => r.id), ids)
+  assert.ok(ROLES.some(r => r.id === 'thema'))
+  assert.ok(ROLES.every(r => r.name && r.en))
+})
+test('the limit message names 150 questions', () => assert.match(WHY.limit, /150/))

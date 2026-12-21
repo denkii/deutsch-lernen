@@ -14,6 +14,7 @@ import { ownCards, duelCard } from './own.js'
 import { playWord, prepare } from '../voice.js'
 import { openTutor, tutorAbout } from './tutor.js'
 import { celebrate, countUp } from '../motion.js'
+import { lessonTopic } from '../topic.js'
 
 const doneSteps = lesson => stepsDone(store.state.steps, lesson.id)
 export const levelPassed = level => (stepScore(`${level.id}/test`) ?? 0) >= 60
@@ -125,7 +126,7 @@ export function lessonView(id, step) {
   }
   const quiz = (questions, onEach) => { const box = h('div', { class: 'panel' }); runner(box, questions, { onEach, onDone: r => finish(r.score, `${r.right} of ${r.total} right at the first try.`) }); return box }
   const draw = () => body.replaceChildren(...PARTS[step](lesson, level, { finish, quiz, body }).filter(Boolean))
-  tutorAbout({ name: lesson.title, level: level.id, topic: `Lesson ${level.name} "${lesson.title}" (${lesson.en}), step: ${STEPS[at][1]}.\nGrammar of this lesson: ${lesson.grammar.t}. ${lesson.grammar.p.join(' ')}\nWords: ${lesson.words.map(w => w.split(' | ')[0]).join('; ')}`.slice(0, 1500) })
+  tutorAbout({ name: lesson.title, level: level.id, topic: lessonTopic(lesson, level, STEPS[at][1]) })
   drawTabs(); draw()
   return h('div', {}, h('a', { class: 'back', href: `#/level/${level.id}` }, icon('back'), `${level.name} lessons`), h('header', { class: 'lesson-head', style: 'view-transition-name: lesson-card' }, de(lesson.title, 'h1'), h('p', { class: 'muted' }, lesson.en)), tabs, body)
 }

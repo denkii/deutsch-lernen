@@ -3,6 +3,12 @@ import { h, de, button, icon } from '../ui.js'
 import { store, onChange } from '../store.js'
 import { ask, blocks, spoken, loadChats, saveChats, WHY } from '../tutor.js'
 import { speak, stop, hasVoice } from '../speech.js'
+import { levels } from '../../data/index.js'
+import { currentLesson } from '../topic.js'
+
+// The page's own subject, else the lesson she is on: the tutor answers about that.
+const mine = () => { const c = currentLesson(store.state, levels); return c && { name: c.lesson.title, level: c.level.id, mine: true } }
+const here = () => context ?? mine()
 
 const MODES = {
   ask: { name: 'Ask', hint: 'Ask about a word, a rule, or anything you did not understand.', field: 'Your question' },
@@ -38,7 +44,7 @@ const toEnd = () => { log.scrollTop = log.scrollHeight }
 function starters() {
   const chip = (label, text) => h('button', { type: 'button', class: 'chip', lang: mode === 'talk' ? 'de' : undefined, onclick: () => send(text) }, label)
   if (mode === 'check') return null
-  if (mode === 'talk') return h('div', { class: 'chips' }, context && chip(`Über „${context.name}“ sprechen`, `Lass uns über das Thema „${context.name}“ sprechen. Du fängst an.`), SCENES.map(([l, t]) => chip(l, t)))
+  if (mode === 'talk') { const about = here(); return h('div', { class: 'chips' }, about && chip(`Über „${about.name}“ sprechen`, `Lass uns über das Thema „${about.name}“ sprechen. Du fängst an.`), SCENES.map(([l, t]) => chip(l, t))) }
   return h('div', { class: 'chips' }, (context ? ['Explain this in simple words.', 'Give me three more examples.', 'Make a small exercise for me.'] : QUESTIONS).map(q => chip(q, q)))
 }
 
@@ -46,7 +52,8 @@ function draw() {
   for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.mode === mode))
   const m = MODES[mode], list = messages()
   field.placeholder = m.field; field.setAttribute('aria-label', m.field); field.lang = mode === 'ask' ? 'en' : 'de'
-  panel.querySelector('.about').replaceChildren(...(context ? ['About: ', de(context.name, 'strong')] : ['']))
+  const about = here()
+  panel.querySelector('.about').replaceChildren(...(about ? [about.mine ? 'Your lesson: ' : 'About: ', de(about.name, 'strong')] : ['']))
   panel.querySelector('form').hidden = !store.user
   panel.querySelector('.clear').hidden = !list.length
   if (!store.user) { log.replaceChildren(h('div', { class: 'hello' }, h('p', {}, 'Sign in and the tutor explains words and rules, talks with you in German and checks your texts.'), h('a', { class: 'btn', href: '#/account', onclick: close }, 'Sign in'))); return }

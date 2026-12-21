@@ -3,7 +3,7 @@
 // Works with every service that speaks the OpenAI chat format; without AI_URL that is Groq.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1'
 import { cors, reply } from '../_shared/mail.ts'
-import { MODES, systemPrompt, type Mode } from './prompts.ts'
+import { MODES, ROLES, systemPrompt, type Mode } from './prompts.ts'
 
 const env = (k: string) => Deno.env.get(k)?.trim()
 const URL_ = env('AI_URL') || 'https://api.groq.com/openai/v1/chat/completions'
@@ -38,7 +38,8 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => null)
   const mode = body?.mode as Mode, messages = body?.messages as Message[]
   if (!MODES.includes(mode) || !Array.isArray(messages) || !messages.length || messages.length > 20 || !messages.every(isMessage)
-    || messages.at(-1)!.role !== 'user' || messages.reduce((n, m) => n + m.content.length, 0) > MAX_TOTAL) return reply(400, 'bad_request')
+    || messages.at(-1)!.role !== 'user' || messages.reduce((n, m) => n + m.content.length, 0) > MAX_TOTAL
+    || (mode === 'role' && !Object.hasOwn(ROLES, String(body.scenario)))) return reply(400, 'bad_request')
 
   const auth = req.headers.get('Authorization') ?? ''
   const apikey = req.headers.get('apikey') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? ''
@@ -49,7 +50,7 @@ Deno.serve(async (req) => {
   const key = env('AI_KEY')
   if (!key) return reply(503, 'not_configured')
 
-  const system = systemPrompt(mode, String(body.level ?? ''), String(body.topic ?? '').slice(0, 1500))
+  const system = systemPrompt(mode, String(body.level ?? ''), String(body.topic ?? '').slice(0, 1500), String(body.scenario ?? ''))
   let status = 0
   for (const model of MODELS) {
     try {
@@ -57,7 +58,7 @@ Deno.serve(async (req) => {
         method: 'POST', signal: req.signal,
         headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model, stream: true, temperature: mode === 'talk' ? 0.8 : 0.3, max_completion_tokens: 2500,
+          model, stream: true, temperature: mode === 'talk' || mode === 'role' ? 0.8 : mode === 'summary' ? 0.2 : 0.3, max_completion_tokens: mode === 'role' ? 900 : 2500,
           ...(model.includes('gpt-oss') && { reasoning_effort: 'low', include_reasoning: false }),
           messages: [{ role: 'system', content: system }, ...messages.map(({ role, content }) => ({ role, content }))],
         }),
