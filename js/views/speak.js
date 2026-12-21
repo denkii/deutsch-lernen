@@ -9,6 +9,7 @@ import { canRecord, record, hear, WHY_NOT } from '../record.js'
 import { toQuestion, reviewQuestion, shuffle } from '../quiz.js'
 import { runner } from '../question.js'
 import { todayPlan, planReady, sentencesOf } from '../plan.js'
+import { celebrate } from '../motion.js'
 
 let running = null // only one recording at a time, and none after the page has changed
 export function stopRecording() { running?.cancel(); running = null }
@@ -110,7 +111,7 @@ export function todayView() {
   const go = at => {
     stopRecording(); steps.replaceChildren(list(at)); scrollTo({ top: 0 })
     if (at < parts.length) return parts[at][3](() => between(at + 1))
-    if (!planDone()) { mark(`plan:${dayKey()}`); addPoints(5); toast('Five extra points for today’s plan') }
+    if (!planDone()) { mark(`plan:${dayKey()}`); addPoints(5); toast('Five extra points for today’s plan'); celebrate() }
     box.replaceChildren(h('h2', { lang: 'de' }, 'Geschafft für heute!'), h('p', {}, 'Come back tomorrow for a new plan. If you still feel like it, go on with your lesson.'), h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/' }, 'Back to learning')))
   }
   const between = at => {

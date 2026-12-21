@@ -2,6 +2,7 @@
 import { h, de, icon, bar, toast } from '../ui.js'
 import { store } from '../store.js'
 import { badges } from '../badges.js'
+import { celebrate } from '../motion.js'
 
 export function badgeList(state) {
   const all = badges(state), mine = all.filter(b => b.done), open = all.filter(b => !b.done).sort((a, b) => b.n / b.max - a.n / a.max)
@@ -23,6 +24,6 @@ export function watchBadges() {
     if (!fresh.length && known) return
     try { localStorage.setItem(key(), JSON.stringify([...new Set([...(known ?? []), ...now.map(b => b.id)])])) } catch { return }
     // Many at once means they came from another device, not from something done just now.
-    if (known && fresh.length <= 2) toast(`New badge: ${fresh.map(b => b.name).join(' and ')}`)
+    if (known && fresh.length <= 2) { toast(`New badge: ${fresh.map(b => b.name).join(' and ')}`); celebrate() }
   }, 900)
 }

@@ -13,6 +13,7 @@ import { planCard, lessonSay } from './speak.js'
 import { ownCards, duelCard } from './own.js'
 import { playWord, prepare } from '../voice.js'
 import { openTutor, tutorAbout } from './tutor.js'
+import { celebrate, countUp } from '../motion.js'
 
 const doneSteps = lesson => stepsDone(store.state.steps, lesson.id)
 export const levelPassed = level => (stepScore(`${level.id}/test`) ?? 0) >= 60
@@ -49,9 +50,11 @@ export function home() {
 
 // The coloured card: points of today as a ring, the streak and the week.
 function todayCard(today, goal) {
+  const shown = ring(today, goal, 'Points today', `of ${goal} points`)
+  countUp(shown.querySelector('.ring-n'), today)
   const days = streak(store.state), week = weekDots(store.state), n = weekPoints(store.state), weekGoal = store.work.goal ?? goal * 5
   return h('section', { class: 'today-card', 'aria-label': 'Today' },
-    ring(today, goal, 'Points today', `of ${goal} points`),
+    shown,
     h('div', { class: 'today-side' },
       h('p', { class: 'streak' }, icon('flame'), days ? `${days}-day streak` : 'Start a streak today'),
       h('ol', { class: 'dots', 'aria-label': 'This week' }, week.map(d => h('li', { class: [d.done && 'done', d.today && 'now'].filter(Boolean).join(' ') },
@@ -118,12 +121,13 @@ export function lessonView(id, step) {
     body.replaceChildren(h('div', { class: 'panel end' }, done && sign(lesson.title, lesson.en, { tag: 'p', cls: 'finish', done: true }), h('h2', { lang: 'de' }, done ? 'Lektion geschafft!' : score >= 80 ? 'Sehr gut!' : 'Geschafft!'), h('p', {}, text),
       h('div', { class: 'row' }, link, button('Repeat this step', draw, 'btn quiet'))))
     link.focus({ preventScroll: true }); scrollTo({ top: 0 })
+    if (done || score >= 80) celebrate({ big: done })
   }
   const quiz = (questions, onEach) => { const box = h('div', { class: 'panel' }); runner(box, questions, { onEach, onDone: r => finish(r.score, `${r.right} of ${r.total} right at the first try.`) }); return box }
   const draw = () => body.replaceChildren(...PARTS[step](lesson, level, { finish, quiz, body }).filter(Boolean))
   tutorAbout({ name: lesson.title, level: level.id, topic: `Lesson ${level.name} "${lesson.title}" (${lesson.en}), step: ${STEPS[at][1]}.\nGrammar of this lesson: ${lesson.grammar.t}. ${lesson.grammar.p.join(' ')}\nWords: ${lesson.words.map(w => w.split(' | ')[0]).join('; ')}`.slice(0, 1500) })
   drawTabs(); draw()
-  return h('div', {}, h('a', { class: 'back', href: `#/level/${level.id}` }, icon('back'), `${level.name} lessons`), h('header', { class: 'lesson-head' }, de(lesson.title, 'h1'), h('p', { class: 'muted' }, lesson.en)), tabs, body)
+  return h('div', {}, h('a', { class: 'back', href: `#/level/${level.id}` }, icon('back'), `${level.name} lessons`), h('header', { class: 'lesson-head', style: 'view-transition-name: lesson-card' }, de(lesson.title, 'h1'), h('p', { class: 'muted' }, lesson.en)), tabs, body)
 }
 
 export const wordTable = words => prepare(words) ?? [h('p', { class: 'legend' }, ['der', 'die', 'das'].map(a => h('span', { lang: 'de', class: `g-${a}` }, a)), ' Each gender has its own colour.'),

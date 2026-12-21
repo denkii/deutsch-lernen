@@ -11,6 +11,7 @@ import { reminderPanel } from './remind.js'
 import { stopReminder } from '../remind.js'
 import { badgeList } from './badges.js'
 import { getFeel, setFeel, tap } from '../feel.js'
+import { celebrate, countUp } from '../motion.js'
 import { examCount, examOpen } from './exam.js'
 import { textPanel, audioPanel } from './learn.js'
 import { emailResult, pdfFile, download, canShare } from '../mail.js'
@@ -103,8 +104,11 @@ export function resultView(id) {
     try { await navigator.share({ files: [file], title: r.title }) } catch (e) { if (e.name !== 'AbortError') { download(file); status.textContent = 'Sharing did not work, so the PDF was saved.' } }
   }))
   const shareable = canShare(new File(['x'], 'x.pdf', { type: 'application/pdf' }))
+  const score = sign(`${r.score} %`, r.title, { tag: 'p' }), fresh = Date.now() - new Date(r.t).getTime() < 120000
+  countUp(score.querySelector('.sign-name'), r.score, 900, n => `${n} %`)
+  if (fresh && r.passed) setTimeout(() => celebrate({ big: true }), 350)
   return h('div', {}, h('a', { class: 'back', href: '#/tests' }, icon('back'), 'Tests'),
-    h('header', { class: 'level-head' }, sign(`${r.score} %`, r.title, { tag: 'p' }), h('div', {}, h('h1', { lang: 'de' }, r.passed ? 'Bestanden!' : 'Noch nicht bestanden'),
+    h('header', { class: 'level-head' }, score, h('div', {}, h('h1', { lang: 'de' }, r.passed ? 'Bestanden!' : 'Noch nicht bestanden'),
       h('p', {}, r.passed ? `You passed with ${r.points} of ${r.max} points.` : `You have ${r.points} of ${r.max} points and need 60 % to pass. Look at the mistakes below and try again.`), h('p', { class: 'muted' }, date(r.t)))),
     h('div', { class: 'row' }, mail, shareable && share, save), status,
     h('h2', {}, 'Points'), h('ul', { class: 'points' }, r.sections.map(s => h('li', {}, h('span', {}, s.name), bar(s.points, s.max, s.name), h('span', {}, `${s.points} / ${s.max}`)))),
