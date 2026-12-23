@@ -7,7 +7,6 @@ import { bars, heat, parts, table } from '../charts.js'
 import { admin, back, loaded, everything, taskRow } from './admin.js'
 import { facts } from './tests.js'
 import { startList } from './admin-tasks.js'
-import { phonePanel } from './admin-texts.js'
 
 const PAGES = [['', 'Overview'], ['lessons', 'Lessons'], ['words', 'Words'], ['tests', 'Tests'], ['tasks', 'Tasks'], ['notes', 'My notes']]
 
@@ -43,7 +42,7 @@ const VIEWS = {
     h('label', {}, 'Points per week, empty for no goal', input), h('button', { class: 'btn quiet' }, 'Save goal'))
     return [worries.length > 0 && h('div', { class: 'note' }, h('strong', {}, 'Worth a look: '), worries.join('. '), '.'),
       facts([['Points this week', l.week], ['Points in total', l.points], ['Days in a row', l.streak], ['Words collected', l.words], ['Tests passed', `${l.passed} of ${l.tests.length}`], ['Test average', l.tests.length ? `${average(l.tests.map(t => t.score).filter(Number.isFinite)) ?? 0} %` : '–'], ['Open tasks', mine.filter(t => !t.done_at && !t.handed_at).length], ['Tutor questions, 7 days', detail.tutor ?? 0]]),
-      h('section', { class: 'panel' }, h('h2', {}, 'Practice in the last half year'), heat(calendar(l))), goal, duelForm(l, rival, list, reload), phonePanel(l)]
+      h('section', { class: 'panel' }, h('h2', {}, 'Practice in the last half year'), heat(calendar(l))), goal, duelForm(l, rival, list, reload)]
   },
   lessons({ l }) {
     const started = level => level.lessons.some(x => STEPS.some(([s]) => l.steps[`${x.id}/${s}`])) || l.steps[`${level.id}/test`]
