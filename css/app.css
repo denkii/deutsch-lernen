@@ -284,3 +284,7 @@ html:has(.cards-page, .game-page) { overflow-x: clip; }
 /* smaller text in the tutor (the input stays at 16px so iPhones do not zoom in) */
 #tutor .chat { font-size: .9375rem; line-height: 1.45; } #tutor .chat .chip { font-size: .875rem; min-height: 2.75rem; } #tutor .chat .fine { font-size: .8125rem; }
 .call-lines { font-size: .9375rem; }
+
+/* text messages: the shortcut steps and the iPhone link */
+.steps-list { padding-left: 1.4rem; display: grid; gap: .6rem; }
+.note input[readonly] { width: 100%; margin: .5rem 0; font-size: 1rem; }

@@ -9,7 +9,7 @@ import { summary, concerns, latest, dailyTotals, sortLearners, lastActive, ago, 
 import { columns, spark } from '../charts.js'
 import { download } from '../mail.js'
 
-const TABS = [['Overview', '#/admin'], ['Learners', '#/admin/people'], ['Tasks', '#/admin/tasks'], ['Word lists', '#/admin/lists'], ['Own lessons', '#/admin/own'], ['Emails', '#/admin/emails']]
+const TABS = [['Overview', '#/admin'], ['Learners', '#/admin/people'], ['Tasks', '#/admin/tasks'], ['Word lists', '#/admin/lists'], ['Own lessons', '#/admin/own'], ['Emails', '#/admin/emails'], ['Texts', '#/admin/texts']]
 export function admin(tab, ...content) {
   const links = TABS.map(([t, href]) => h('a', { href, 'aria-current': t === tab ? 'page' : undefined }, t)), nav = h('nav', { class: 'admin-nav', 'aria-label': 'Admin area' }, links)
   // on a phone the tabs are wider than the screen: bring the current one to the middle

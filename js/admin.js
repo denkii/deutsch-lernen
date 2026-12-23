@@ -43,8 +43,25 @@ export const setMailChoice = async choice => got(await db().from('admin_mail').u
 
 // "sent", or the reason why not: not_configured, mail_failed, offline
 export async function mailTasks(ids, remind = false) {
+  // learners with a number also get a text; a missing setup or number is no reason to worry here
+  textTasks(ids, remind).catch(() => {})
   const { data, error } = await db().functions.invoke('notify-task', { body: { ids, remind } })
   if (!error) return data.code
   const body = await error.context?.json?.().catch(() => null)
   return body?.code ?? 'offline'
 }
+
+// Free text messages (see texts.js): numbers, the iPhone link and the queue
+export const getPhone = async id => got(await db().from('learner_phones').select('phone').eq('user_id', id).maybeSingle())?.phone ?? ''
+export const setPhone = async (id, phone) => got(phone ? await db().from('learner_phones').upsert({ user_id: id, phone }) : await db().from('learner_phones').delete().eq('user_id', id))
+export const textInfo = async () => got(await db().rpc('text_relay_info'))[0] ?? { ready: false, email: null, waiting: 0, last_sent: null }
+export const setRelay = async (hash, email) => got(await db().rpc('set_text_relay', { p_hash: hash, p_email: email }))
+// "queued", or why not: no_phone, not_set_up, not_configured, mail_failed, offline
+async function texts(body) {
+  const { data, error } = await db().functions.invoke('texts', { body })
+  if (!error) return data.code
+  const answer = await error.context?.json?.().catch(() => null)
+  return answer?.code ?? 'offline'
+}
+export const sendText = (target, text) => texts({ ...target, text })
+export const textTasks = (ids, remind = false) => texts({ ids, remind })
