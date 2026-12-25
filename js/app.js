@@ -1,6 +1,7 @@
 import { h, icon } from './ui.js'
 import { store, onChange, startAccount } from './store.js'
 import { stable } from './state.js'
+import { styleOf, wear } from './look.js'
 import { stop } from './speech.js'
 import { tap } from './feel.js'
 import { home, levelView, lessonView, wordsView, listView, placementView } from './views/learn.js'
@@ -96,8 +97,8 @@ addEventListener('hashchange', () => {
   else render()
 })
 onChange(() => {
-  const { theme, look } = store.state.profile
-  if (theme || look) globalThis.setLook({ theme, mode: look })
+  const style = styleOf(store.state.profile)
+  if (style) wear(style)
   drawNav(active)
   document.querySelector('#storage').hidden = store.storageOk || !!store.user
   const sync = document.querySelector('#sync')

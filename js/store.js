@@ -5,6 +5,7 @@ import { syncOnce } from './sync-core.js'
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js'
 import { taskState, progressOf, byHand } from './tasks.js'
 import { useLists } from '../data/index.js'
+import { cleanStyle, styleOf } from './look.js'
 
 const GUEST = 'guest'
 const device = (() => {
@@ -28,6 +29,13 @@ function save() {
 }
 
 export function setProfile(patch) { store.state.profile = { ...store.state.profile, ...patch, t: Date.now() }; save() }
+// How this person wants the app to look. What is on screen counts until somebody chooses something.
+export const myStyle = () => styleOf(store.state.profile) ?? cleanStyle(globalThis.getLook?.())
+export function setStyle(patch) {
+  const style = cleanStyle({ ...myStyle(), ...patch })
+  store.state.profile = { ...store.state.profile, theme: style.theme, look: style.mode, style: { ...style, t: Date.now() } }
+  save()
+}
 export function addPoints(n = 1) {
   if (!n) return
   const day = (store.state.days[dayKey()] ??= {})

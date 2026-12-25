@@ -39,6 +39,11 @@
 [data-theme=alpen] { --display: Barlow, 'Arial Narrow', sans-serif; --r: 24px; --r-sign: 24px; --r-btn: 99px; --sky: #edeef6; --ink: #261a35; --soft: #5e5470; --line: #cfcadd; --sign: #9c2c55; --sign-ink: #fff; --edge: #9c2c55; --data: #9c2c55; --strike: #ffb03a; }
 [data-theme=alpen][data-dark] { --sky: #16111f; --paper: #241c32; --ink: #f4effb; --soft: #b8adca; --line: #453a59; --sign: #ab3562; --edge: #ab3562; --data: #f08db0; }
 
+/* what a person chose on "Make it yours": the face of headings and the size of all text */
+[data-font=barlow] { --display: Barlow, 'Arial Narrow', sans-serif; } [data-font=jost] { --display: Jost, Futura, sans-serif; } [data-font=zilla] { --display: 'Zilla Slab', Georgia, serif; }
+[data-font=fredoka] { --display: Fredoka, 'Trebuchet MS', sans-serif; } [data-font=atkinson] { --display: Atkinson, system-ui, sans-serif; }
+[data-size=s] { font-size: 93.75%; } [data-size=l] { font-size: 112.5%; } [data-size=xl] { font-size: 125%; }
+
 /* choosing a design */
 .looks { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; width: 100%; }
 .look { position: relative; display: block; cursor: pointer; } .form fieldset .look { display: block; min-height: 0; }

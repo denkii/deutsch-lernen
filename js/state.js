@@ -10,11 +10,18 @@ export function clean(raw) {
   const s = emptyState()
   if (!isObj(raw)) return s
   if (isObj(raw.profile)) s.profile = { ...s.profile, ...raw.profile }
+  if (!isObj(s.profile.style)) delete s.profile.style
   for (const p of PARTS) if (isObj(raw[p])) s[p] = Object.fromEntries(Object.entries(raw[p]).filter(([, v]) => isObj(v)))
   return s
 }
 
 const latest = (x, y) => (!x ? y : !y ? x : (y.t ?? 0) > (x.t ?? 0) ? y : x)
+
+// The look has its own time: choosing a design on a new phone must not bring back an empty name or an old goal.
+function joinProfile(a, b) {
+  const { style: _, ...rest } = latest(a, b), style = latest(a.style, b.style)
+  return style ? { ...rest, style } : rest
+}
 
 // Keys are sorted so that merging in either order gives the same document.
 function join(a, b, pick) {
@@ -30,7 +37,7 @@ export function mergeState(a, b) {
   const newest = Object.keys(tests).sort((x, y) => tests[y].t - tests[x].t).slice(0, KEEP_TESTS).sort()
   return {
     v: 1,
-    profile: latest(a.profile, b.profile),
+    profile: joinProfile(a.profile, b.profile),
     steps: join(a.steps, b.steps, best),
     cards: join(a.cards, b.cards, latest),
     days: join(a.days, b.days, (x = {}, y = {}) => join(x, y, (p = 0, q = 0) => Math.max(p, q))),
