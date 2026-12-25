@@ -54,5 +54,5 @@ footer { padding-bottom: 1rem; }
 /* solid, for browsers without blur and for people who asked for less glass or more contrast */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root, [data-dark] { --glass: var(--paper); --glass-thick: var(--paper); } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { :root, [data-dark] { --glass: var(--paper); --glass-thick: var(--paper); --blur: none; --rim: 0 0 0 2px var(--ink); } #nav .lens { background: none; box-shadow: inset 0 0 0 2px var(--ink); } #nav a[aria-current] { color: var(--ink); } }
-@media (forced-colors: active) { #nav, #ask-tutor, #tutor, #toast, #top, .word-sheet, .preview { border: 1px solid; } #nav .lens { background: Highlight; } #nav a[aria-current] { color: HighlightText; } }
+@media (forced-colors: active) { #nav, #ask-tutor, #tutor, #toast, #top, .word-sheet, .preview { border: 1px solid; } #nav .lens { background: Highlight; } #nav a[aria-current] { forced-color-adjust: none; color: HighlightText; } }
 @media print { #top { display: none; } }
