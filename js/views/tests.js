@@ -11,7 +11,7 @@ import { reminderPanel } from './remind.js'
 import { stopReminder } from '../remind.js'
 import { badgeList } from './badges.js'
 import { getFeel, setFeel, tap } from '../feel.js'
-import { celebrate, countUp } from '../motion.js'
+import { celebrate, countUp, toTop } from '../motion.js'
 import { examCount, examOpen } from './exam.js'
 import { textPanel, audioPanel } from './learn.js'
 import { emailResult, pdfFile, download, canShare } from '../mail.js'
@@ -44,7 +44,7 @@ export function testView(kind, ref) {
   const total = test.sections.reduce((n, x) => n + x.questions.length, 0)
   const pages = test.sections.length + (test.write ? 1 : 0)
   const box = h('div', {})
-  const turn = to => { stop(); s.page = to; draw(); scrollTo({ top: 0 }); box.querySelector('h2')?.focus({ preventScroll: true }) }
+  const turn = to => { stop(); s.page = to; draw(); toTop(); box.querySelector('h2')?.focus({ preventScroll: true }) }
   const hand = () => {
     const missing = total - Array.from({ length: total }, (_, i) => s.answers[i]).filter(a => a !== undefined && a !== '').length
     if (missing && !confirm(`${missing} ${missing === 1 ? 'question is' : 'questions are'} not answered yet. Finish the test anyway?`)) return

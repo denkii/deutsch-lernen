@@ -1,5 +1,5 @@
 // Copies the pinned browser builds and fonts out of node_modules, so the site needs no build step.
-import { copyFileSync } from 'node:fs'
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 const files = {
   '@supabase/supabase-js/dist/umd/supabase.js': 'vendor/supabase.js',
   'jspdf/dist/jspdf.umd.min.js': 'vendor/jspdf.js',
@@ -11,3 +11,5 @@ const files = {
   '@fontsource/zilla-slab/files/zilla-slab-latin-700-normal.woff2': 'fonts/zilla-700.woff2',
 }
 for (const [from, to] of Object.entries(files)) copyFileSync(`node_modules/${from}`, to)
+// Movement. The last line points to a source map that is not published, so it goes.
+for (const lib of ['gsap', 'lenis']) writeFileSync(`vendor/${lib}.js`, readFileSync(`node_modules/${lib}/dist/${lib}.min.js`, 'utf8').replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '\n'))

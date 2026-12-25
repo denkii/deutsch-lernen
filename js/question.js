@@ -6,6 +6,7 @@ import { speak } from './speech.js'
 import { addPoints } from './store.js'
 import { openTutor } from './views/tutor.js'
 import { cue } from './feel.js'
+import { calm } from './motion.js'
 
 const ASK = { gap: 'Fill the gap.', order: 'Put the words in order.', type: 'Write it in German.', dict: 'Listen and write what you hear.', tf: 'Richtig oder falsch? (true or false)' }
 const englishPrompt = q => q.type === 'order' || q.type === 'type' || (q.wordId && q.ask?.startsWith('How'))
@@ -90,7 +91,7 @@ export function runner(box, questions, { onEach, onDone, points = true }) {
         h('div', { class: 'row' }, go, (q.say || ['order', 'type', 'dict'].includes(q.type)) && h('button', { type: 'button', class: 'btn quiet', onclick: () => speak(q.say ?? q.answer) }, icon('sound'), 'Listen'),
           !ok && h('button', { type: 'button', class: 'btn quiet', onclick: () => openTutor({ as: 'ask', sendNow: true, text: `Exercise: "${q.prompt || 'dictation'}"\nI answered: "${showAnswer(q, given)}"\nRight: "${showAnswer(q, q.answer)}"\nWhy is my answer wrong?` }) }, icon('chat'), 'Explain'))))
       progress.replaceWith(progress = bar(done, questions.length, 'Questions done'))
-      go.focus({ preventScroll: true }); foot.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      go.focus({ preventScroll: true }); foot.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
     }
     const checkBtn = button('Check', check)
     checkBtn.disabled = true

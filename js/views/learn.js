@@ -13,7 +13,7 @@ import { planCard, lessonSay } from './speak.js'
 import { ownCards, duelCard } from './own.js'
 import { playWord, prepare } from '../voice.js'
 import { openTutor, tutorAbout } from './tutor.js'
-import { celebrate, countUp } from '../motion.js'
+import { celebrate, countUp, dropBar, page, toTop } from '../motion.js'
 import { lessonTopic } from '../topic.js'
 
 const doneSteps = lesson => stepsDone(store.state.steps, lesson.id)
@@ -52,7 +52,7 @@ export function home() {
 // The coloured card: points of today as a ring, the streak and the week.
 function todayCard(today, goal) {
   const shown = ring(today, goal, 'Points today', `of ${goal} points`)
-  countUp(shown.querySelector('.ring-n'), today)
+  if (page.opening) countUp(shown.querySelector('.ring-n'), today)
   const days = streak(store.state), week = weekDots(store.state), n = weekPoints(store.state), weekGoal = store.work.goal ?? goal * 5
   return h('section', { class: 'today-card', 'aria-label': 'Today' },
     shown,
@@ -112,17 +112,18 @@ export function lessonView(id, step) {
   const level = levelOf(lesson), at = STEPS.findIndex(([s]) => s === step)
   const body = h('div', { class: 'step' })
   const tabs = h('nav', { class: 'steps', 'aria-label': 'Lesson steps' })
+  const moveDrop = dropBar(tabs, 'steps')
   const drawTabs = () => tabs.replaceChildren(...STEPS.map(([s, label]) => {
     const done = stepScore(`${id}/${s}`) !== undefined
     return h('a', { href: `#/lesson/${id}/${s}`, class: done ? 'done' : '', 'aria-current': s === step ? 'step' : undefined }, done && icon('ok'), label, done && h('span', { class: 'sr' }, ' (done)'))
   }))
   const finish = (score, text) => {
-    setStep(`${id}/${step}`, score); drawTabs()
+    setStep(`${id}/${step}`, score); drawTabs(); moveDrop()
     const next = STEPS[at + 1], done = doneSteps(lesson) === STEPS.length
     const link = next ? h('a', { class: 'btn', href: `#/lesson/${id}/${next[0]}` }, `Continue with ${next[1].toLowerCase()}`) : h('a', { class: 'btn', href: `#/test/lesson/${id}` }, 'Take the lesson test')
     body.replaceChildren(h('div', { class: 'panel end' }, done && sign(lesson.title, lesson.en, { tag: 'p', cls: 'finish', done: true }), h('h2', { lang: 'de' }, done ? 'Lektion geschafft!' : score >= 80 ? 'Sehr gut!' : 'Geschafft!'), h('p', {}, text),
       h('div', { class: 'row' }, link, button('Repeat this step', draw, 'btn quiet'))))
-    link.focus({ preventScroll: true }); scrollTo({ top: 0 })
+    link.focus({ preventScroll: true }); toTop()
     if (done || score >= 80) celebrate({ big: done })
   }
   const quiz = (questions, onEach) => { const box = h('div', { class: 'panel' }); runner(box, questions, { onEach, onDone: r => finish(r.score, `${r.right} of ${r.total} right at the first try.`) }); return box }
@@ -142,7 +143,7 @@ export function listView(id) {
   const words = listWords(list), box = h('div', {})
   const start = () => {
     const panel = h('div', { class: 'panel' })
-    box.replaceChildren(panel); scrollTo({ top: 0 })
+    box.replaceChildren(panel); toTop()
     runner(panel, wordQuestions(null, myLevel(), Math.random, words), {
       onEach: (q, ok) => reviewWord(q.wordId, ok),
       onDone: r => panel.replaceChildren(h('h2', { lang: 'de' }, 'Gut gemacht!'), h('p', {}, `${r.right} of ${r.total} right at the first try. The words are now in your word trainer.`), h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/' }, 'Back to learning'), button('Practise again', start, 'btn quiet'))),
@@ -164,11 +165,11 @@ const PARTS = {
     }
     const practise = at => {
       const panel = h('div', { class: 'panel' })
-      box.replaceChildren(panel); scrollTo({ top: 0 })
+      box.replaceChildren(panel); toTop()
       runner(panel, wordQuestions(lesson, level, Math.random, groups[at]), { onEach: (q, ok) => reviewWord(q.wordId, ok), onDone: r => {
         const next = open(), text = `${r.right} of ${r.total} right at the first try.`
         if (next < 0) return finish(many ? Math.round((words.filter(w => card(w).box > 0).length / words.length) * 100) : r.score, text)
-        const go = button(`Continue with group ${next + 1}`, () => { show(next); scrollTo({ top: 0 }) })
+        const go = button(`Continue with group ${next + 1}`, () => { show(next); toTop() })
         panel.replaceChildren(h('h2', { lang: 'de' }, 'Gut gemacht!'), h('p', {}, `${text} The words are now in your word trainer.`), h('div', { class: 'row' }, go, h('a', { class: 'btn quiet', href: '#/' }, 'Enough for today')))
         go.focus({ preventScroll: true })
       } })

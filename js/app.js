@@ -4,6 +4,7 @@ import { stable } from './state.js'
 import { styleOf, wear } from './look.js'
 import { stop } from './speech.js'
 import { tap } from './feel.js'
+import { calm, moves, toTop, settle, settles, page, dropBar } from './motion.js'
 import { home, levelView, lessonView, wordsView, listView, placementView } from './views/learn.js'
 import { tasksView, taskView } from './views/tasks.js'
 import { adminView, peopleView } from './views/admin.js'
@@ -44,25 +45,26 @@ const main = document.querySelector('main')
 let mode, shown = '', first = true
 
 const NAV = [['Learn', '#/', 'learn'], ['Words', '#/words', 'words'], ['Tests', '#/tests', 'tests'], ['Progress', '#/progress', 'progress'], ['Account', '#/account', 'user']]
-// The links stay in place and only their state changes, so the lens can glide from one to the next.
-const nav = document.querySelector('#nav'), lens = h('i', { class: 'lens' })
+// The links stay in place and only their state changes, so the drop behind them can glide from one to the next.
+const nav = document.querySelector('#nav')
 const links = NAV.map(([t, href, i]) => h('a', { href, 'data-tab': t }, icon(i), h('span', {}, t)))
-nav.replaceChildren(lens, ...links)
-function placeLens() {
-  const to = nav.querySelector('[aria-current]')
-  if (to) { lens.style.setProperty('--x', `${to.offsetLeft}px`); lens.style.setProperty('--w', `${to.offsetWidth}px`) }
-}
-new ResizeObserver(placeLens).observe(nav)
+nav.replaceChildren(...links)
+const moveDrop = dropBar(nav)
+let marked = ''
 function drawNav(active) {
   for (const a of links) {
     if (a.dataset.tab === active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current')
     if (a.dataset.tab === 'Account') a.lastChild.textContent = store.user ? 'Account' : 'Sign in'
   }
-  placeLens()
+  if (marked !== active) { marked = active; moveDrop() }
 }
-let active = 'Learn'
-function render(keepPlace) {
+let active = 'Learn', opened = 0
+function render(keepPlace, shared) {
   const path = location.hash.slice(1)
+  // Somebody's saved progress often arrives a moment after the page: that still counts as opening it.
+  page.opening = !keepPlace || performance.now() - opened < 350
+  if (!keepPlace) opened = performance.now()
+  main.classList.toggle('opening', page.opening && settles(path))
   let el = null
   mode = undefined
   tutorPage(path)
@@ -73,16 +75,15 @@ function render(keepPlace) {
   el ??= h('div', { class: 'panel' }, h('h1', {}, 'Page not found'), h('p', {}, 'This page does not exist, or the result is saved on another device.'), h('a', { class: 'btn', href: '#/' }, 'Go to my lessons'))
   document.body.classList.toggle('in-admin', path.startsWith('/admin'))
   main.replaceChildren(el); drawNav(active); tutorDrawn()
+  if (page.opening && settles(path)) settle(el, { shared })
   shown = watch[mode]?.()
   const title = el.querySelector('h1')
   document.title = title && path.length > 1 ? `${title.textContent} – D Learning` : 'D Learning'
   if (keepPlace) return
-  scrollTo(0, 0)
+  toTop()
   if (!first && title) { title.tabIndex = -1; title.focus({ preventScroll: true }) }
   first = false
 }
-// Pages fade into each other where the browser can do that and nobody asked for less motion.
-const calm = matchMedia('(prefers-reduced-motion: reduce)')
 // Tap a German word to see what it means.
 document.addEventListener('click', e => {
   if (e.defaultPrevented || e.button !== 0 || String(getSelection?.() ?? '').trim()) return
@@ -91,14 +92,20 @@ document.addEventListener('click', e => {
   if (found && found.length > 1) openWord(found)
 })
 
+// The lesson card on the first page grows into the lesson, and back. Only the card is handed to the browser for that:
+// everything else stays the real page, so a tap counts at once. All other pages simply open.
+const isHome = p => p === '' || p === '/', isLesson = p => p.startsWith('/lesson/')
+let last = location.hash.slice(1)
 addEventListener('hashchange', () => {
+  const from = last, to = last = location.hash.slice(1)
   endCall(); stop()
-  if (document.startViewTransition && !calm.matches && !document.hidden) document.startViewTransition(() => render()).finished.catch(() => {})
+  const grows = (isHome(from) && isLesson(to)) || (isLesson(from) && isHome(to))
+  if (grows && document.startViewTransition && !calm() && !document.hidden) document.startViewTransition(() => render(false, true)).finished.catch(() => {})
   else render()
 })
 onChange(() => {
   const style = styleOf(store.state.profile)
-  if (style) wear(style)
+  if (style && wear(style)) moves()
   drawNav(active)
   document.querySelector('#storage').hidden = store.storageOk || !!store.user
   const sync = document.querySelector('#sync')
@@ -109,6 +116,8 @@ onChange(() => {
 // A small tick for every tap on something that does something.
 document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .btn, #nav a, a.sign, .continue, .quick, .plan, .scene-card, .call-hero, .choice, .token, .letter, .chip, label.look')) tap() }, true)
 document.querySelector('.skip').addEventListener('click', () => main.focus())
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', moves)
+moves()
 render()
 startAccount().catch(e => console.warn('account', e))
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})

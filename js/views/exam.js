@@ -1,5 +1,6 @@
 // A whole practice exam at A1: listening, reading, writing and speaking with the times and points of the real thing.
 // The answers are kept on this device, so a reload does not end the exam.
+import { toTop } from '../motion.js'
 import { h, de, button, icon } from '../ui.js'
 import exams from '../../data/exam-a1.js'
 import { store, addTest, addPoints } from '../store.js'
@@ -25,9 +26,9 @@ export function examView(id) {
   let s = saved?.n === n ? saved : null
   const box = h('div', {}), clock = h('p', { class: 'clock', role: 'timer' })
   const save = () => keep(s)
-  const begin = at => { s.part = at; s.ends = at < 3 ? Date.now() + PARTS[at][2] * 60000 : 0; save(); draw(); scrollTo({ top: 0 }); box.querySelector('h2')?.focus({ preventScroll: true }) }
+  const begin = at => { s.part = at; s.ends = at < 3 ? Date.now() + PARTS[at][2] * 60000 : 0; save(); draw(); toTop(); box.querySelector('h2')?.focus({ preventScroll: true }) }
   const leave = at => { stop(); stopRecording(); at + 1 < PARTS.length ? pause(at + 1) : rate() }
-  const pause = at => { s.part = at; s.ends = 0; s.wait = true; save(); draw(); scrollTo({ top: 0 }) }
+  const pause = at => { s.part = at; s.ends = 0; s.wait = true; save(); draw(); toTop() }
 
   function tick() {
     clearInterval(ticking)
@@ -93,7 +94,7 @@ export function examView(id) {
       s.text.trim() && [mail.pts.map((p, i) => ask(`w${i}`, `Did you cover this point clearly: ${p}`, 3)), ask('w3', 'Is there a greeting and a closing line that fit?', 1)],
       h('h2', {}, 'Judge your speaking'), exam.speaking.map((p, i) => [h('details', {}, h('summary', {}, `Example for part ${i + 1}`), de(p.m, 'p')), ask(`s${i}`, ['Did you say something about every word?', 'Did you ask and answer a question for each word?', 'Did you ask politely for each thing, and answer?'][i], p.max)]),
       h('button', { class: 'btn' }, 'See my result'))
-    box.replaceChildren(h('p', { class: 'count' }, 'Almost done'), form); scrollTo({ top: 0 })
+    box.replaceChildren(h('p', { class: 'count' }, 'Almost done'), form); toTop()
   }
   function finish() {
     const record = gradeExam(exam, n, s)
