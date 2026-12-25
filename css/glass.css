@@ -7,7 +7,7 @@
   --glass: color-mix(in srgb, var(--paper) 66%, transparent); --glass-thick: color-mix(in srgb, var(--paper) 88%, transparent); --blur: blur(14px) saturate(1.8);
   --rim: inset 1.5px 1.5px 1px -1px rgb(255 255 255 / .95), inset -1.5px -1.5px 1px -1px rgb(255 255 255 / .6), inset 0 0 0 .5px rgb(255 255 255 / .5), inset 0 -8px 12px -10px rgb(0 0 0 / .14),
     0 0 0 .5px rgb(0 0 0 / .13), 0 2px 5px rgb(0 0 0 / .07), 0 14px 32px -8px rgb(0 0 0 / .24);
-  --low: max(.75rem, calc(env(safe-area-inset-bottom) - .4rem)); --bar: 3.75rem;
+  --low: max(.75rem, calc(env(safe-area-inset-bottom) - .4rem)); --bar: clamp(3.5rem, 60px, 4rem);
 }
 [data-dark] {
   --glass: color-mix(in srgb, var(--paper) 72%, transparent); --glass-thick: color-mix(in srgb, var(--paper) 88%, transparent);
@@ -20,13 +20,13 @@ body { padding-bottom: calc(var(--low) + var(--bar) + 1rem); -webkit-tap-highlig
 footer { padding-bottom: 1rem; }
 
 /* the tab bar, with the tutor as a round button of its own next to it */
-#nav { inset: auto calc(1.25rem + var(--bar)) var(--low) .75rem; height: var(--bar); padding: .25rem; border-radius: 99px; isolation: isolate; }
-.no-tutor #nav { right: .75rem; }
-#nav a { position: relative; place-content: center; padding: 0; gap: 0; border: 0; border-radius: 99px; color: var(--ink); font-size: clamp(.6875rem, 3vw, .8125rem); line-height: 1.25; }
+#nav { inset: auto calc(20px + var(--bar)) var(--low) 12px; height: var(--bar); padding: 4px; border-radius: 99px; isolation: isolate; }
+.no-tutor #nav { right: 12px; }
+#nav a { position: relative; place-content: center; padding: 0; gap: 0; border: 0; border-radius: 99px; color: var(--ink); font-size: clamp(11px, 3vw, .8125rem); line-height: 1.25; }
 #nav .icon { width: 1.45rem; height: 1.45rem; } #nav a[aria-current] .icon { stroke-width: 2.5; }
 #nav .lens { position: absolute; z-index: -1; top: .25rem; bottom: .25rem; left: 0; width: 0; border-radius: 99px; background: var(--sign); box-shadow: inset 0 1px 1px rgb(255 255 255 / .45), inset 0 -1px 1px rgb(0 0 0 / .14), 0 1px 3px rgb(0 0 0 / .16); }
 #nav a[aria-current] { color: var(--sign-ink); }
-#ask-tutor { right: .75rem; bottom: var(--low); z-index: 5; width: var(--bar); height: var(--bar); min-height: 0; padding: 0; display: grid; place-content: center; justify-items: center; gap: 0; border-radius: 50%; font-size: clamp(.6875rem, 3vw, .8125rem); font-weight: 400; line-height: 1.25; }
+#ask-tutor { right: 12px; bottom: var(--low); z-index: 5; width: var(--bar); height: var(--bar); min-height: 0; padding: 0; display: grid; place-content: center; justify-items: center; gap: 0; border-radius: 50%; font-size: clamp(11px, 3vw, .8125rem); font-weight: 400; line-height: 1.25; }
 #ask-tutor .icon { width: 1.45rem; height: 1.45rem; }
 @media (max-width: 22.5rem) { #nav a[aria-current] { font-weight: 400; } }
 #nav a:active, #ask-tutor:active { scale: 1.07; transition-duration: .08s; }

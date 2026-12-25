@@ -25,7 +25,11 @@ Two Edge Functions send email: `notify-task` tells a learner about a new task (a
 
 ## Designs
 
-Ten designs, each light and dark, chosen under Account. `js/theme.js` lists them and sets the choice before the page is drawn; `css/themes.css` has one block of colours and shapes per design. `css/glass.css` lies on top of all of them: floating bars and panels in the style of iOS 26, solid for people who asked their device for more contrast or less transparency.
+Ten designs, each light and dark. `js/theme.js` lists them and sets the choice before the page is drawn; `css/themes.css` has one block of colours and shapes per design. `css/glass.css` lies on top of all of them: floating bars and panels in the style of iOS 26, solid for people who asked their device for more contrast or less transparency.
+
+Under Account, Make it yours, every learner shapes the app: design, main colour, headings, text size, the cards of the start page and how it feels. `js/look.js` knows what can be chosen and keeps every colour readable; the choice is saved with the progress, with its own time, so it follows the learner to every device.
+
+`js/motion.js` holds all movement. Cards settle once when a page opens, never while practising. With "less motion" on the device or in the app everything stands still. GSAP and Lenis are copied into `vendor/` by `scripts/vendor.js`; without them the app works the same, only calmer.
 
 ## Daily plan, speaking and exams
 

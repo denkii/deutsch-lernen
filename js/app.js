@@ -20,6 +20,7 @@ import { lookupAllowed, wordAt } from './lookup.js'
 import { ownView } from './views/own.js'
 import { ownListView, ownEditView, emailsView } from './views/admin-own.js'
 import { watchBadges } from './views/badges.js'
+import { styleView } from './views/style.js'
 import { testsView, testView, resultView, progressView, accountView, syncText } from './views/tests.js'
 
 // Some pages redraw when what they show has changed: "live" ones with progress or tasks from
@@ -37,7 +38,7 @@ const routes = [
   [/^\/tests$/, testsView, 'Tests', 'live'], [/^\/test\/(level|lesson)\/([\w-]+)$/, testView, 'Tests'],
   [/^\/own\/([\w-]+)$/, ownView, 'Learn', 'lessons'], [/^\/admin\/own$/, ownListView, 'Account', 'personal'], [/^\/admin\/own\/([\w-]+)$/, ownEditView, 'Account', 'personal'], [/^\/admin\/emails$/, emailsView, 'Account', 'personal'],
   [/^\/call(?:\/(\w+))?$/, callView, 'Learn'], [/^\/search$/, searchView, 'Words'], [/^\/cards$/, cardsView, 'Words'], [/^\/game$/, gameView, 'Learn'], [/^\/today$/, todayView, 'Learn'], [/^\/speak$/, speakView, 'Learn'], [/^\/exam\/(\d)$/, examView, 'Tests'],
-  [/^\/result\/([\w-]+)$/, resultView, 'Tests'], [/^\/progress$/, progressView, 'Progress', 'live'], [/^\/account$/, accountView, 'Account', 'personal'],
+  [/^\/result\/([\w-]+)$/, resultView, 'Tests'], [/^\/progress$/, progressView, 'Progress', 'live'], [/^\/account$/, accountView, 'Account', 'personal'], [/^\/style$/, styleView, 'Account', 'personal'],
   [/^\/admin$/, adminView, 'Account', 'personal'], [/^\/admin\/people$/, peopleView, 'Account', 'personal'], [/^\/admin\/person\/([\w-]+)(?:\/(\w+))?$/, learnerView, 'Account', 'personal'], [/^\/admin\/tasks(?:\/(\w+))?$/, tasksListView, 'Account', 'personal'], [/^\/admin\/copy\/([\w-]+)$/, copyTaskView, 'Account', 'personal'], [/^\/admin\/new(?:\/([\w-]+))?$/, newTaskView, 'Account', 'personal'],
   [/^\/admin\/task\/([\w-]+)$/, checkView, 'Account', 'personal'], [/^\/admin\/lists$/, listsView, 'Account', 'personal'], [/^\/admin\/list\/([\w-]+)$/, listEditView, 'Account', 'personal'], [/^\/placement$/, placementView, 'Learn'],
 ]
@@ -114,7 +115,7 @@ onChange(() => {
   watchBadges()
 })
 // A small tick for every tap on something that does something.
-document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .btn, #nav a, a.sign, .continue, .quick, .plan, .scene-card, .call-hero, .choice, .token, .letter, .chip, label.look')) tap() }, true)
+document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .btn, #nav a, a.sign, .continue, .quick, .plan, .scene-card, .call-hero, .choice, .token, .letter, .chip, .style-card, label.look, label.swatch, label.font-pick')) tap() }, true)
 document.querySelector('.skip').addEventListener('click', () => main.focus())
 matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', moves)
 moves()
