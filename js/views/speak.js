@@ -11,7 +11,7 @@ import { canRecord, record, hear, WHY_NOT } from '../record.js'
 import { toQuestion, reviewQuestion, shuffle, dictation } from '../quiz.js'
 import { runner } from '../question.js'
 import { todayPlan, planReady, sentencesOf } from '../plan.js'
-import { celebrate } from '../motion.js'
+import { celebrate, toTop } from '../motion.js'
 
 let running = null // only one recording at a time, and none after the page has changed
 export function stopRecording() { running?.cancel(); running = null }
@@ -111,7 +111,7 @@ export function todayView() {
   const list = at => h('ol', { class: 'plan-parts' }, parts.map(([name, n, what], i) => h('li', { class: i < at ? 'full' : i === at ? 'now' : '' }, h('span', { class: 'stop' }, i < at ? icon('ok') : String(i + 1)), h('span', {}, name, h('span', { class: 'muted' }, ` ${n} ${n === 1 ? what.slice(0, -1) : what}`)))))
   const steps = h('div', {})
   const go = at => {
-    stopRecording(); steps.replaceChildren(list(at)); scrollTo({ top: 0 })
+    stopRecording(); steps.replaceChildren(list(at)); toTop()
     if (at < parts.length) return parts[at][3](() => between(at + 1))
     if (!planDone()) { mark(`plan:${dayKey()}`); addPoints(5); toast('Five extra points for today’s plan'); celebrate() }
     box.replaceChildren(h('h2', { lang: lang() }, tr('doneToday')), h('p', {}, 'Come back tomorrow for a new plan. If you still feel like it, go on with your lesson.'), h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/' }, 'Back to learning')))

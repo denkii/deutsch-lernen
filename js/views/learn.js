@@ -1,9 +1,8 @@
 // Home, level overview, lessons and word review.
-import { h, de, button, icon, word, pluralText, bar, sign, ring, latin } from '../ui.js'
+import { h, de, button, icon, word, pluralText, bar, sign, ring, latin, genderClass } from '../ui.js'
 import { STEPS, levels, levelById, lessonById, levelIdOf, wordsOf, myWord, myLevel as levelFor, course, listWords, placement } from '../../data/index.js'
 import { t as tr, lang, langName, talkAbout, levelLabel, COURSES } from '../lang.js'
-import { genderClass } from '../ui.js'
-import { store, setStep, stepScore, reviewWord, setNote, setProfile, setCourse, addPoints } from '../store.js'
+import { store, setStep, stepScore, reviewWord, setNote, setProfile, setCourse, addPoints, myStyle } from '../store.js'
 import { pointsOn, streak, dayKey } from '../state.js'
 import { due } from '../srs.js'
 import { toQuestion, wordQuestions, reviewQuestion, wordGroups, suggestLevel, dictation, ARTICLES } from '../quiz.js'
@@ -15,7 +14,7 @@ import { planCard, lessonSay } from './speak.js'
 import { ownCards, duelCard } from './own.js'
 import { playWord, prepare } from '../voice.js'
 import { openTutor, tutorAbout } from './tutor.js'
-import { celebrate, countUp } from '../motion.js'
+import { celebrate, countUp, dropBar, page, toTop } from '../motion.js'
 import { lessonTopic } from '../topic.js'
 
 const doneSteps = lesson => stepsDone(store.state.steps, lesson.id)
@@ -38,18 +37,21 @@ export function home() {
   const waiting = due(store.state.cards).filter(myWord).length
   const started = Object.keys(store.state.steps).some(k => k.startsWith('mk-') === (course === 'mk'))
   const mark = document.querySelector('.brand .logo')?.cloneNode(true)
+  // Everybody can put these in their own order and hide some of them, on the page "Make it yours".
+  const cards = {
+    today: () => todayCard(today, goal),
+    continue: () => [continueCard(level, lesson), !started && course === 'de' && h('p', {}, h('a', { class: 'btn quiet', href: '#/placement' }, 'Find my level'))],
+    quick: () => quickLinks(waiting),
+    plan: () => planCard(),
+    levels: () => [duelCard(), ownCards(), h('section', {}, h('h2', {}, 'All levels'), h('div', { class: 'signs rail' }, levels.map(l => sign(l.name, l.title, { href: `#/level/${l.id}`, tag: 'h3', cls: l === level ? 'current' : 'side', done: levelPassed(l), label: `${l.name} ${l.title}: ${l.en}${levelPassed(l) ? ', finished' : ''}` }))))],
+  }
   return h('div', { class: 'home' },
     mark && h('p', { class: 'home-brand', 'aria-hidden': 'true' }, mark, 'D Learning'),
     courseSwitch(),
     h('h1', { lang: lang(), class: 'hello' }, name ? `${hello}, ${name}!` : `${hello}!`),
     h('p', { class: 'muted lead' }, left > 0 ? `${left} more ${left === 1 ? 'point' : 'points'} and today’s goal is done.` : ['Today’s goal is done. ', de(tr('nice'))]),
     myTasks(),
-    todayCard(today, goal),
-    continueCard(level, lesson),
-    !started && course === 'de' && h('p', {}, h('a', { class: 'btn quiet', href: '#/placement' }, 'Find my level')),
-    quickLinks(waiting),
-    planCard(), duelCard(), ownCards(),
-    h('section', {}, h('h2', {}, 'All levels'), h('div', { class: 'signs rail' }, levels.map(l => sign(l.name, l.title, { href: `#/level/${l.id}`, tag: 'h3', cls: l === level ? 'current' : 'side', done: levelPassed(l), label: `${l.name}: ${l.en}${levelPassed(l) ? ', finished' : ''}` })))))
+    myStyle().home.map(id => cards[id]()))
 }
 
 // Which language is being learned. Each course keeps its own lessons and words; points and the streak count for both.
@@ -61,10 +63,10 @@ function courseSwitch() {
 // The coloured card: points of today as a ring, the streak and the week.
 function todayCard(today, goal) {
   const shown = ring(today, goal, 'Points today', `of ${goal} points`)
-  countUp(shown.querySelector('.ring-n'), today)
+  if (page.opening) countUp(shown.querySelector('.ring-n'), today)
   const days = streak(store.state), week = weekDots(store.state), n = weekPoints(store.state), weekGoal = store.work.goal ?? goal * 5
   return h('section', { class: 'today-card', 'aria-label': 'Today' },
-    shown,
+    h('i', { class: 'shine', 'aria-hidden': 'true' }), shown,
     h('div', { class: 'today-side' },
       h('p', { class: 'streak' }, icon('flame'), days ? `${days}-day streak` : 'Start a streak today'),
       h('ol', { class: 'dots', 'aria-label': 'This week' }, week.map(d => h('li', { class: [d.done && 'done', d.today && 'now'].filter(Boolean).join(' ') },
@@ -103,13 +105,15 @@ export function levelView(id) {
   const level = levelById(id)
   if (!level) return null
   const mine = myLevel().id === id
+  // The road is drawn up to the first lesson that is still open.
+  const next = level.lessons.indexOf(nextLesson(level)), at = next < 0 ? level.lessons.length : next, going = mine || level.lessons.some(l => doneSteps(l))
   return h('div', {},
     h('a', { class: 'back', href: '#/' }, icon('back'), 'All levels'),
     h('header', { class: 'level-head' }, sign(level.name, level.title, { tag: 'h1', done: levelPassed(level) }),
       h('div', {}, h('p', {}, level.can), mine ? h('p', { class: 'muted' }, 'This is your level.') : button('Make this my level', () => { setProfile(level.course === 'mk' ? { levelMk: id } : { level: id }); go('#/') }, 'btn quiet'))),
-    h('ol', { class: 'route' }, level.lessons.map((l, i) => {
-      const n = doneSteps(l)
-      return h('li', { class: n === STEPS.length ? 'full' : n ? 'part' : '' }, h('a', { href: `#/lesson/${l.id}/${nextStep(l)}` },
+    h('ol', { class: 'route', style: `--n:${level.lessons.length}` }, level.lessons.map((l, i) => {
+      const n = doneSteps(l), here = going && i === at
+      return h('li', { class: [n === STEPS.length ? 'full' : n ? 'part' : '', i < at ? 'walked' : here ? 'here' : ''].join(' ').trim(), style: `--i:${i}` }, h('a', { href: `#/lesson/${l.id}/${nextStep(l)}`, 'aria-current': here ? 'step' : undefined },
         h('span', { class: 'stop' }, n === STEPS.length ? icon('ok') : String(i + 1)), h('span', { class: 'stop-text' }, de(l.title, 'strong'), h('span', {}, l.en)), h('span', { class: 'muted' }, n ? `${n} of ${STEPS.length}` : '')))
     })),
     h('section', { class: 'panel' }, h('h2', {}, `Level test ${levelLabel(level)}`), h('p', {}, 'Reading, listening, vocabulary and grammar, plus an optional writing task. You pass with 60 %.'), h('a', { class: 'btn', href: `#/test/level/${id}` }, 'Take the level test')))
@@ -121,17 +125,18 @@ export function lessonView(id, step) {
   const level = levelOf(lesson), at = STEPS.findIndex(([s]) => s === step)
   const body = h('div', { class: 'step' })
   const tabs = h('nav', { class: 'steps', 'aria-label': 'Lesson steps' })
+  const moveDrop = dropBar(tabs, 'steps')
   const drawTabs = () => tabs.replaceChildren(...STEPS.map(([s, label]) => {
     const done = stepScore(`${id}/${s}`) !== undefined
     return h('a', { href: `#/lesson/${id}/${s}`, class: done ? 'done' : '', 'aria-current': s === step ? 'step' : undefined }, done && icon('ok'), label, done && h('span', { class: 'sr' }, ' (done)'))
   }))
   const finish = (score, text) => {
-    setStep(`${id}/${step}`, score); drawTabs()
+    setStep(`${id}/${step}`, score); drawTabs(); moveDrop()
     const next = STEPS[at + 1], done = doneSteps(lesson) === STEPS.length
     const link = next ? h('a', { class: 'btn', href: `#/lesson/${id}/${next[0]}` }, `Continue with ${next[1].toLowerCase()}`) : h('a', { class: 'btn', href: `#/test/lesson/${id}` }, 'Take the lesson test')
     body.replaceChildren(h('div', { class: 'panel end' }, done && sign(lesson.title, lesson.en, { tag: 'p', cls: 'finish', done: true }), h('h2', { lang: lang() }, tr(done ? 'lessonDone' : score >= 80 ? 'veryGood' : 'done')), h('p', {}, text),
       h('div', { class: 'row' }, link, button('Repeat this step', draw, 'btn quiet'))))
-    link.focus({ preventScroll: true }); scrollTo({ top: 0 })
+    link.focus({ preventScroll: true }); toTop()
     if (done || score >= 80) celebrate({ big: done })
   }
   const quiz = (questions, onEach) => { const box = h('div', { class: 'panel' }); runner(box, questions, { onEach, onDone: r => finish(r.score, `${r.right} of ${r.total} right at the first try.`) }); return box }
@@ -151,7 +156,7 @@ export function listView(id) {
   const words = listWords(list), box = h('div', {})
   const start = () => {
     const panel = h('div', { class: 'panel' })
-    box.replaceChildren(panel); scrollTo({ top: 0 })
+    box.replaceChildren(panel); toTop()
     runner(panel, wordQuestions(null, myLevel(), Math.random, words), {
       onEach: (q, ok) => reviewWord(q.wordId, ok),
       onDone: r => panel.replaceChildren(h('h2', { lang: lang() }, tr('wellDone')), h('p', {}, `${r.right} of ${r.total} right at the first try. The words are now in your word trainer.`), h('div', { class: 'row' }, h('a', { class: 'btn', href: '#/' }, 'Back to learning'), button('Practise again', start, 'btn quiet'))),
@@ -173,11 +178,11 @@ const PARTS = {
     }
     const practise = at => {
       const panel = h('div', { class: 'panel' })
-      box.replaceChildren(panel); scrollTo({ top: 0 })
+      box.replaceChildren(panel); toTop()
       runner(panel, wordQuestions(lesson, level, Math.random, groups[at]), { onEach: (q, ok) => reviewWord(q.wordId, ok), onDone: r => {
         const next = open(), text = `${r.right} of ${r.total} right at the first try.`
         if (next < 0) return finish(many ? Math.round((words.filter(w => card(w).box > 0).length / words.length) * 100) : r.score, text)
-        const go = button(`Continue with group ${next + 1}`, () => { show(next); scrollTo({ top: 0 }) })
+        const go = button(`Continue with group ${next + 1}`, () => { show(next); toTop() })
         panel.replaceChildren(h('h2', { lang: lang() }, tr('wellDone')), h('p', {}, `${text} The words are now in your word trainer.`), h('div', { class: 'row' }, go, h('a', { class: 'btn quiet', href: '#/' }, 'Enough for today')))
         go.focus({ preventScroll: true })
       } })
@@ -223,6 +228,12 @@ function writing(key, task, onDone) {
   return [de(task.de, 'h2', 'task'), h('p', {}, 'Write about these points, then tick what you have covered:'), h('ul', { class: 'checks' }, task.pts.map(p => h('li', {}, h('label', {}, h('input', { type: 'checkbox' }), p)))), area, count, example(task.m), h('div', { class: 'row' }, done, h('button', { type: 'button', class: 'btn quiet', onclick: () => openTutor({ as: 'check', text: area.value }) }, icon('chat'), 'Check it with the tutor'))]
 }
 
+// The next words as a small pile of cards. Short words, so they fit.
+function pile(ids) {
+  const some = ids.map(myWord).filter(w => w && (w.word ?? w.de).length <= 8).slice(0, 3)
+  return some.length < 3 ? null : h('div', { class: 'pile', 'aria-hidden': 'true' }, some.map(w => h('span', { lang: w.lang ?? 'de', class: w.article && !w.pluralOnly ? genderClass(w.article) : '' }, w.word ?? w.de)))
+}
+
 export function wordsView() {
   const all = Object.keys(store.state.cards).filter(myWord)
   const waiting = due(store.state.cards).filter(myWord)
@@ -240,7 +251,7 @@ export function wordsView() {
   prepare(all.map(myWord))
   const strong = all.filter(id => store.state.cards[id].box >= 4).length
   box.append(all.length
-    ? h('div', {}, h('div', { class: 'panel' }, h('h2', {}, waiting.length ? `${waiting.length} to review now` : 'Nothing to review right now'), h('p', {}, `${all.length} words collected, ${strong} of them known well.`),
+    ? h('div', {}, h('div', { class: 'panel due' }, waiting.length > 0 && pile(waiting), h('h2', {}, waiting.length ? `${waiting.length} to review now` : 'Nothing to review right now'), h('p', {}, `${all.length} words collected, ${strong} of them known well.`),
       waiting.length ? button(`Review ${Math.min(20, waiting.length)} words`, () => start(waiting)) : button('Practise the hardest words', () => start([...all].sort((a, b) => store.state.cards[a].box - store.state.cards[b].box)), 'btn quiet')),
     h('h2', {}, 'My words'), h('ul', { class: 'words' }, all.map(myWord).sort((a, b) => (a.word ?? a.de).localeCompare(b.word ?? b.de, lang())).map(w => h('li', {}, speakIcon(w.de, w), h('div', {}, h('p', {}, word(w), h('span', { class: 'muted' }, ` ${pluralText(w)}`)), h('p', {}, w.en))))))
     : h('div', { class: 'panel' }, h('h2', {}, 'No words yet'), h('p', {}, 'Finish the words step of a lesson and its words appear here. The app brings each word back just before you would forget it.'), h('a', { class: 'btn', href: '#/' }, 'Go to my lesson')))

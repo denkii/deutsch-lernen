@@ -14,22 +14,29 @@
     nachtzug: ['Nachtzug', 'Lit windows of a sleeper train to Vienna', '#1e2558'],
     alpen: ['Alpenglühen', 'The last pink light on the mountains', '#9c2c55'],
   }
+  const COLOURS = ['--sign', '--sign-ink', '--edge', '--data', '--strike']
   let look = {}
   try { look = JSON.parse(localStorage.getItem(KEY)) || {} } catch { /* first visit, or storage is blocked */ }
   function paint() {
-    const theme = LOOKS[look.theme] ? look.theme : 'ortsschild'
-    root.dataset.theme = theme
-    root.toggleAttribute('data-dark', look.mode === 'dark' || (look.mode !== 'light' && dark.matches))
+    const night = look.mode === 'dark' || (look.mode !== 'light' && dark.matches)
+    root.dataset.theme = Object.hasOwn(LOOKS, look.theme ?? '') ? look.theme : 'ortsschild'
+    root.toggleAttribute('data-dark', night)
+    root.dataset.font = look.font || ''; root.dataset.size = look.size || 'm'
+    root.classList.toggle('less-motion', look.calm === true)
+    // An own colour, worked out in js/look.js for light and for dark
+    const mine = look.vars?.[night ? 'dark' : 'light'] ?? {}
+    for (const c of COLOURS) if (/^#[0-9a-f]{6}$/.test(mine[c])) root.style.setProperty(c, mine[c]); else root.style.removeProperty(c)
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--sky').trim()) // the browser's own bars blend into the page
   }
   dark.addEventListener('change', paint)
   paint()
   globalThis.LOOKS = LOOKS
-  globalThis.setLook = ({ theme, mode }) => {
-    if ((theme ?? look.theme) === look.theme && (mode ?? look.mode) === look.mode) return
-    look = { theme: theme ?? look.theme, mode: mode ?? look.mode }
+  globalThis.setLook = patch => {
+    const next = { ...look, ...patch }
+    if (JSON.stringify(next) === JSON.stringify(look)) return
+    look = next
     try { localStorage.setItem(KEY, JSON.stringify(look)) } catch { /* it still counts until the page is closed */ }
     paint()
   }
-  globalThis.getLook = () => ({ theme: root.dataset.theme, mode: ['light', 'dark'].includes(look.mode) ? look.mode : 'auto' })
+  globalThis.getLook = () => ({ ...look, theme: root.dataset.theme, mode: ['light', 'dark'].includes(look.mode) ? look.mode : 'auto' })
 })()

@@ -1,8 +1,8 @@
 # Deutsch lernen
 
-A website for learning German from A1 to C2: words with a spaced-repetition trainer, grammar, exercises, reading, listening, writing, speaking and tests with a PDF result.
+A website for learning German from A1 to C2, and Macedonian at A1: words with a spaced-repetition trainer, grammar, exercises, reading, listening, writing, speaking and tests with a PDF result.
 
-It follows the CEFR levels and the four exam parts that the Goethe-Institut uses. All texts and exercises are written for this project. It is not an official Goethe-Institut product.
+The German course follows the CEFR levels and the four exam parts that the Goethe-Institut uses. All texts and exercises are written for this project. It is not an official Goethe-Institut product.
 
 ## Run it
 
@@ -11,6 +11,15 @@ No build step. `npm start` serves the site on http://localhost:4321, `npm test` 
 - `data/` course content, one file per level
 - `js/` the app; progress is kept on the device and, when signed in, merged into one database row per learner
 - `supabase/` the tables and the function that emails a result
+
+## Two courses
+
+German and Macedonian share the pages, the word trainer, the points and the progress. The switch is on the first page and in the settings.
+
+- `data/mk-a1.js` is the Macedonian course. Its ids start with `mk-`. A noun is written `книга (f), книги | book | Читам книга.`
+- `data/index.js` keeps the open course in `course` and `levels`; `useCourse()` changes it. `allLevels` has both.
+- `js/lang.js` holds praise and fixed phrases in both languages, `js/script.js` tells the languages apart by their letters and writes Cyrillic in Latin letters. Answers count in both.
+- Where a device cannot read Macedonian aloud, sound buttons are hidden and the dictation becomes writing in Cyrillic.
 
 ## Accounts and email
 
@@ -25,7 +34,11 @@ Two Edge Functions send email: `notify-task` tells a learner about a new task (a
 
 ## Designs
 
-Ten designs, each light and dark, chosen under Account. `js/theme.js` lists them and sets the choice before the page is drawn; `css/themes.css` has one block of colours and shapes per design. `css/glass.css` lies on top of all of them: floating bars and panels in the style of iOS 26, solid for people who asked their device for more contrast or less transparency.
+Ten designs, each light and dark. `js/theme.js` lists them and sets the choice before the page is drawn; `css/themes.css` has one block of colours and shapes per design. `css/glass.css` lies on top of all of them: floating bars and panels in the style of iOS 26, solid for people who asked their device for more contrast or less transparency.
+
+Under Account, Make it yours, every learner shapes the app: design, main colour, headings, text size, the cards of the start page and how it feels. `js/look.js` knows what can be chosen and keeps every colour readable; the choice is saved with the progress, with its own time, so it follows the learner to every device.
+
+`js/motion.js` holds all movement. Cards settle once when a page opens, never while practising. With "less motion" on the device or in the app everything stands still. GSAP and Lenis are copied into `vendor/` by `scripts/vendor.js`; without them the app works the same, only calmer.
 
 ## Daily plan, speaking and exams
 

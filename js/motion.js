@@ -1,8 +1,72 @@
-// Moments that deserve a little celebration, and numbers that count up.
-// Everything visual stays still for people who asked their device for less motion.
+// How the app moves: cards that settle, the drop behind a chosen tab, celebrations, numbers that count up.
+// Everything visual stays still for people who asked for less motion, on their device or on the page "Make it yours".
+// GSAP and Lenis lie in vendor/. Should one of them be missing, the end result is there at once.
 import { cue, tap } from './feel.js'
 
-export const calm = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true
+export const calm = () => (globalThis.document?.documentElement?.classList.contains('less-motion') || (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true))
+
+// Scrolling with a mouse wheel glides. Fingers, sheets, tables and text fields keep the scrolling they always had.
+let lenis = null
+export function moves() {
+  if (calm() || !globalThis.Lenis || !matchMedia('(pointer: fine)').matches) { lenis?.destroy(); lenis = null } else lenis ??= new globalThis.Lenis({ autoRaf: true, lerp: .14, prevent: n => Boolean(n.closest?.('dialog, textarea, select, .table, .as-table, .heat-wrap, .call-live')) })
+}
+export const toTop = () => (lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : scrollTo({ top: 0, behavior: 'instant' }))
+
+// Pages to look at settle in when they open. Pages to practise on are simply there.
+export const settles = path => !/^\/(lesson|test|exam|call|game|cards|today|speak|task|placement|own|list|admin|search)(\/|$)/.test(path)
+// True while a page opens, false when it is only drawn again because something changed.
+export const page = { opening: true }
+
+const STILL = 'h1, h2, p, header, .back'
+function parts(el, deep = 0) {
+  return [...el.children].flatMap(c => {
+    const box = c.getBoundingClientRect()
+    if (!box.height || box.top > innerHeight || c.matches(STILL)) return []
+    return box.height < innerHeight * 1.5 ? [c] : deep < 2 ? parts(c, deep + 1) : [] // a very long list is not moved as one piece
+  })
+}
+// Cards come out of the depth once, close together. They can be tapped from the first moment.
+// "shared" is a card the browser is already moving over from the page before.
+export function settle(el, { shared = false } = {}) {
+  const gsap = globalThis.gsap
+  if (!gsap || calm() || document.hidden) return false
+  const cards = parts(el).filter(c => !shared || !c.style.viewTransitionName).slice(0, 9)
+  if (!cards.length) return false
+  const run = gsap.fromTo(cards, { y: 18, scale: .975, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: .55, stagger: .035, ease: 'expo.out', clearProps: 'transform,opacity', onUpdate: () => { if (!cards[0].isConnected) run.kill() } })
+  return true
+}
+
+// The mark behind a chosen tab moves like a drop: it stretches on the way and lands softly.
+export function glide(lens, to, jump) {
+  if (!lens || !to) return
+  const gsap = globalThis.gsap, x = to.offsetLeft, w = to.offsetWidth
+  if (!gsap) { lens.style.transform = `translateX(${x}px)`; lens.style.width = `${w}px`; return }
+  gsap.killTweensOf(lens) // a glide that still runs would pull it back to the old place
+  if (calm() || jump) { gsap.set(lens, { x, width: w, scaleX: 1, scaleY: 1 }); return }
+  gsap.to(lens, { x, width: w, duration: .6, ease: 'back.out(1.4)' })
+  gsap.fromTo(lens, { scaleX: 1.22, scaleY: .84 }, { scaleX: 1, scaleY: 1, duration: .8, ease: 'elastic.out(1, .55)' })
+}
+// Puts such a drop into a bar of tabs. With a key the next page goes on from where the drop was on the page before.
+const places = {}
+const CHOSEN = '[aria-current], [aria-selected=true]'
+export function dropBar(bar, key) {
+  const lens = document.createElement('i')
+  lens.className = 'lens'; lens.setAttribute('aria-hidden', 'true')
+  let placed = false
+  const place = jump => {
+    const to = bar.querySelector(CHOSEN)
+    if (lens.parentNode !== bar) bar.prepend(lens)
+    if (!to?.offsetWidth) return
+    const from = !placed && key && places[key]
+    if (from && !jump) glide(lens, from, true)
+    glide(lens, to, jump || (!placed && !from))
+    if (bar.scrollWidth > bar.clientWidth + 1) bar.scrollTo({ left: to.offsetLeft - (bar.clientWidth - to.offsetWidth) / 2, behavior: placed && !calm() ? 'smooth' : 'instant' })
+    placed = true
+    if (key) places[key] = { offsetLeft: to.offsetLeft, offsetWidth: to.offsetWidth }
+  }
+  new ResizeObserver(() => place(placed)).observe(bar)
+  return () => { if (bar.isConnected && placed) place(false) }
+}
 
 const SLOTS = ['accent', 'der', 'die', 'das']
 

@@ -1,4 +1,4 @@
-// Small ticks and tones that answer a tap. Both can be switched off in Account.
+// Small ticks and tones that answer a tap. Both can be switched off on the page "Make it yours".
 // iPhones only allow the system tick of a switch, so a hidden one is flipped inside the tap.
 const KEY = 'deutsch-lernen:feel'
 const store = () => { try { return globalThis.localStorage } catch { return null } }

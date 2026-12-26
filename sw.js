@@ -1,5 +1,5 @@
 // Always tries the network first, so updates show at once; the saved copy is for being offline.
-const CACHE = 'deutsch-lernen-2'
+const CACHE = 'deutsch-lernen-3'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('deutsch-lernen-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())))
 // The daily reminder. A tap opens the app at the ten minutes for today.

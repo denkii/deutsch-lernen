@@ -1,5 +1,5 @@
 // Tests, results, progress and the account page.
-import { h, de, button, icon, bar, sign, toast, date } from '../ui.js'
+import { h, de, button, icon, bar, sign, miniSign, toast, date } from '../ui.js'
 import { STEPS, levels, allLevels, levelById, levelIdOf, lessonById, myLevel, course, courseOf, useCourse } from '../../data/index.js'
 import { t as tr, lang, langName, levelLabel, COURSES } from '../lang.js'
 import { store, addTest, addPoints, setStep, setProfile, signIn, signOut, changePassword, syncNow } from '../store.js'
@@ -11,8 +11,8 @@ import { stop, hasVoice } from '../speech.js'
 import { reminderPanel } from './remind.js'
 import { stopReminder } from '../remind.js'
 import { badgeList } from './badges.js'
-import { getFeel, setFeel, tap } from '../feel.js'
-import { celebrate, countUp } from '../motion.js'
+import { styleCard } from './style.js'
+import { celebrate, countUp, page, toTop } from '../motion.js'
 import { examCount, examOpen } from './exam.js'
 import { textPanel, audioPanel } from './learn.js'
 import { emailResult, pdfFile, download, canShare } from '../mail.js'
@@ -24,9 +24,9 @@ export function testsView() {
   const mine = myLevel(store.state.profile)
   const list = history().filter(([, r]) => courseOf(r.ref) === course)
   const best = ref => list.filter(([, r]) => r.ref === ref).reduce((m, [, r]) => Math.max(m, r.score), -1)
-  const row = (ref, title, sub, href) => { const b = best(ref); return h('li', {}, h('a', { href }, h('span', { class: 'stop-text' }, de(title, 'strong'), h('span', {}, sub)), h('span', { class: b >= 60 ? 'score ok' : 'score' }, b < 0 ? 'Start' : `Best ${b} %`))) }
+  const row = (ref, title, sub, href, place) => { const b = best(ref); return h('li', {}, h('a', { href }, place && miniSign(place, { done: b >= 60, mine: place === mine.name }), h('span', { class: 'stop-text' }, de(title, 'strong'), h('span', {}, sub)), h('span', { class: b >= 60 ? 'score ok' : 'score' }, b < 0 ? 'Start' : `Best ${b} %`))) }
   return h('div', {}, h('h1', {}, 'Tests'), h('p', {}, 'During a test you get no hints. At the end you see your result, and you can send it to your email as a PDF.'),
-    h('h2', {}, 'Level tests'), h('ul', { class: 'list' }, levels.map(l => row(l.id, `${l.name}: ${l.title}`, '26 questions and a writing task', `#/test/level/${l.id}`))),
+    h('h2', {}, 'Level tests'), h('ul', { class: 'list' }, levels.map(l => row(l.id, `${l.name}: ${l.title}`, '26 questions and a writing task', `#/test/level/${l.id}`, l.name))),
     course === 'de' && [h('h2', {}, 'Practice exams A1'), h('p', {}, 'The complete exam with listening, reading, writing and speaking, with a clock and points like the real one.'), h('ul', { class: 'list' }, Array.from({ length: examCount }, (_, i) => row(`a1-exam-${i + 1}`, `Practice exam A1, set ${i + 1}`, examOpen(i + 1) ? 'You are in the middle of it' : 'About 80 minutes', `#/exam/${i + 1}`)))],
     h('h2', {}, `Lesson tests in ${mine.name}`), h('ul', { class: 'list' }, mine.lessons.map(l => row(l.id, l.title, l.en, `#/test/lesson/${l.id}`))),
     list.length > 0 && [h('h2', {}, 'My results'), h('ul', { class: 'list' }, list.slice(0, 20).map(resultRow))])
@@ -45,7 +45,7 @@ export function testView(kind, ref) {
   const total = test.sections.reduce((n, x) => n + x.questions.length, 0)
   const pages = test.sections.length + (test.write ? 1 : 0)
   const box = h('div', {})
-  const turn = to => { stop(); s.page = to; draw(); scrollTo({ top: 0 }); box.querySelector('h2')?.focus({ preventScroll: true }) }
+  const turn = to => { stop(); s.page = to; draw(); toTop(); box.querySelector('h2')?.focus({ preventScroll: true }) }
   const hand = () => {
     const missing = total - Array.from({ length: total }, (_, i) => s.answers[i]).filter(a => a !== undefined && a !== '').length
     if (missing && !confirm(`${missing} ${missing === 1 ? 'question is' : 'questions are'} not answered yet. Finish the test anyway?`)) return
@@ -135,9 +135,12 @@ export function progressView() {
   const week = Array.from({ length: 7 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6 + i, 12))
   const pts = week.map(d => pointsOn(st, dayKey(d))), top = Math.max(st.profile.goal, ...pts)
   const total = Object.keys(st.days).reduce((n, d) => n + pointsOn(st, d), 0), list = history()
+  const sums = [['Days in a row', streak(st)], ['Points in total', total], ['Words collected', Object.keys(st.cards).length], ['Tests passed', list.filter(([, r]) => r.passed).length]]
+  const many = n => n.toLocaleString('en-GB'), table = facts(sums.map(([name, n]) => [name, many(n)]))
+  if (page.opening) table.querySelectorAll('dd').forEach((el, i) => countUp(el, sums[i][1], 900, many))
   return h('div', {}, h('h1', {}, 'My progress'),
-    facts([['Days in a row', streak(st)], ['Points in total', total], ['Words collected', Object.keys(st.cards).length], ['Tests passed', list.filter(([, r]) => r.passed).length]]),
-    h('h2', {}, 'This week'), h('ol', { class: 'week' }, week.map((d, i) => h('li', {}, h('span', { class: 'n' }, String(pts[i])), h('span', { class: pts[i] >= st.profile.goal ? 'col full' : 'col', style: `height:${Math.max(3, (pts[i] / top) * 100)}px` }), h('span', {}, d.toLocaleDateString('en-GB', { weekday: 'short' }))))), h('p', { class: 'muted' }, `Your goal is ${st.profile.goal} points a day.`),
+    table,
+    h('h2', {}, 'This week'), h('ol', { class: 'week' }, week.map((d, i) => h('li', { style: `--i:${i}` }, h('span', { class: 'n' }, String(pts[i])), h('span', { class: pts[i] >= st.profile.goal ? 'col full' : 'col', style: `height:${Math.max(3, (pts[i] / top) * 100)}px` }), h('span', {}, d.toLocaleDateString('en-GB', { weekday: 'short' }))))), h('p', { class: 'muted' }, `Your goal is ${st.profile.goal} points a day.`),
     h('h2', {}, 'Badges'), badgeList(st),
     h('h2', {}, 'Levels'), levelBars(st.steps),
     list.length > 0 && [h('h2', {}, 'Test results'), h('ul', { class: 'list' }, list.map(resultRow))])
@@ -146,16 +149,7 @@ export function progressView() {
 export const syncText = () => ({ off: '', busy: 'Saving …', ok: 'All progress is saved online.', error: 'Not saved online yet. Your progress is safe on this device and will be sent when the connection is back.' })[store.sync]
 
 export function accountView() {
-  const p = store.state.profile, status = h('p', { role: 'status' }), now = globalThis.getLook()
-  const looks = h('form', { class: 'panel form', onchange: e => { const d = new FormData(e.currentTarget); setProfile({ theme: d.get('theme'), look: d.get('look') }); globalThis.setLook({ theme: d.get('theme'), mode: d.get('look') }) } },
-    h('h2', {}, 'Design'), h('fieldset', {}, h('legend', { class: 'sr' }, 'Design'), h('div', { class: 'looks' }, Object.entries(globalThis.LOOKS).map(([id, [name, about, color]]) => h('label', { class: 'look', style: `--picked:${color}` }, h('input', { type: 'radio', name: 'theme', value: id, checked: id === now.theme }),
-      h('span', { class: 'look-pic', 'data-theme': id }, h('span', { class: 'sign' }, de(tr('hello'), 'span', 'sign-name'))), de(name, 'strong'), h('small', {}, about))))),
-    h('fieldset', {}, h('legend', {}, 'Brightness'), h('div', { class: 'pick' }, [['auto', 'Like my device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'look', value: v, checked: v === now.mode }), t)))))
-  const now2 = getFeel()
-  const feel = h('form', { class: 'panel form', onchange: e => { const d = new FormData(e.currentTarget); setFeel({ haptics: d.has('haptics'), sounds: d.has('sounds') }); tap(); toast('Saved on this device') } },
-    h('h2', {}, 'Feel'), h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', name: 'haptics', checked: now2.haptics }), 'Vibration on tap'),
-    h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', name: 'sounds', checked: now2.sounds }), 'Sounds for right and wrong answers'),
-    h('p', { class: 'muted fine' }, 'Sounds follow the silent switch of your phone.'))
+  const p = store.state.profile, status = h('p', { role: 'status' })
   const settings = h('form', { class: 'panel form', onsubmit: e => { e.preventDefault(); const d = new FormData(e.target); useCourse(d.get('course')); setProfile({ name: String(d.get('name')).trim().slice(0, 40), goal: Number(d.get('goal')), course: d.get('course'), latin: d.has('latin') }); toast('Settings saved') } },
     h('h2', {}, 'Settings'), h('label', {}, 'Your first name', h('input', { name: 'name', value: p.name ?? '', autocomplete: 'given-name', maxlength: '40' })),
     h('label', {}, 'I am learning', h('select', { name: 'course' }, Object.entries(COURSES).map(([id, c]) => h('option', { value: id, selected: id === course }, `${c.name} (${c.own})`)))),
@@ -169,7 +163,7 @@ export function accountView() {
       if (!err) { toast('Signed in'); location.hash = '#/' } else status.textContent = err === 'wrong' ? 'Email or password is not right. Check both and try again.' : 'Could not reach the server. Check the connection and try again.'
     } }, h('h2', {}, 'Sign in'), h('p', {}, 'Your progress is then saved online and is the same on every device. What you have learned on this device so far comes with you.'),
     h('label', {}, 'Email', h('input', { type: 'email', name: 'email', required: true, autocomplete: 'username' })), h('label', {}, 'Password', h('input', { type: 'password', name: 'password', required: true, autocomplete: 'current-password' })), btn, status)
-    return h('div', {}, h('h1', {}, 'Account'), form, looks, feel, settings)
+    return h('div', {}, h('h1', {}, 'Account'), form, styleCard(), settings)
   }
   const sync = h('p', { id: 'sync' }, syncText())
   const admin = h('div', { class: 'panel', hidden: true }, h('h2', {}, 'Admin'), h('p', {}, 'Give tasks, correct texts and see how everyone is getting on.'), h('a', { class: 'btn', href: '#/admin' }, 'Open the admin area'))
@@ -177,6 +171,6 @@ export function accountView() {
   const pw = h('form', { class: 'panel form', onsubmit: async e => { e.preventDefault(); const f = e.target, err = await changePassword(String(new FormData(f).get('password'))).catch(() => 'No connection.'); status.textContent = err ?? 'Password changed.'; if (!err) f.reset() } },
     h('h2', {}, 'Change password'), h('input', { type: 'email', value: store.user.email, autocomplete: 'username', hidden: true, readonly: true }), h('label', {}, 'New password, at least 8 characters', h('input', { type: 'password', name: 'password', required: true, minlength: '8', autocomplete: 'new-password' })), h('button', { class: 'btn quiet' }, 'Change password'), status)
   return h('div', {}, h('h1', {}, 'Account'), h('div', { class: 'panel' }, h('h2', {}, 'Signed in'), h('p', {}, store.user.email), sync, h('div', { class: 'row' }, button('Save now', syncNow, 'btn quiet'),
-    button('Sign out', async () => { await stopReminder().catch(() => {}); const saved = await signOut(); toast(saved ? 'Signed out' : 'Signed out. Unsaved progress stays on this device until you sign in again.'); location.hash = '#/' }, 'btn quiet'))), admin, reminderPanel(), looks, feel, settings, pw,
+    button('Sign out', async () => { await stopReminder().catch(() => {}); const saved = await signOut(); toast(saved ? 'Signed out' : 'Signed out. Unsaved progress stays on this device until you sign in again.'); location.hash = '#/' }, 'btn quiet'))), styleCard(), admin, reminderPanel(), settings, pw,
     h('p', { class: 'muted fine' }, 'The people who run this site see your points, lessons, word levels, test results, how often you ask the tutor, and the texts and recordings you hand in for a task. They get an email when you hand something in, finish a task or pass a test, and a weekly summary. If you have a duel, the other person sees your first name and your points of the week. Nobody sees your notes, your other texts and recordings or your chats with the tutor.'))
 }
