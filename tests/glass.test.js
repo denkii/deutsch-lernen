@@ -35,3 +35,13 @@ test('people who asked for less glass or more contrast get solid bars', () => {
   assert.match(src, /prefers-reduced-transparency: reduce\), \(prefers-contrast: more\)\s*\{\s*:root, \[data-dark\] \{ --glass: var\(--paper\); --glass-thick: var\(--paper\); --blur: none;/)
   assert.match(src, /@supports not[^{]+\{\s*:root, \[data-dark\] \{ --glass: var\(--paper\); --glass-thick: var\(--paper\); \}/)
 })
+test('the chosen course stands out from the other one in all designs', () => {
+  const css = readFileSync(new URL('../css/app.css', import.meta.url), 'utf8'), rule = sel => css.split('\n').flatMap(l => l.match(/[^{}]+\{[^{}]*\}/g) ?? []).find(r => r.split('{')[0].trim() === sel)?.split('{')[1] ?? ''
+  const mark = rule('.courses .lens').match(/background: var\(--(\w+)\)/)?.[1], words = rule('.courses [aria-pressed=true], .courses [aria-pressed=true] .small').match(/color: var\(--(\w+)\)/)?.[1]
+  assert.ok(mark && words, 'the mark and its words have colours of the design')
+  for (const d of designs()) {
+    const bar = mix(d.line, d.sky, .55)
+    assert.ok(contrast(d[mark], bar) >= 3, `${d.name} ${d.mode} mark ${contrast(d[mark], bar).toFixed(2)}`)
+    assert.ok(contrast(d[words], d[mark]) >= 4.5, `${d.name} ${d.mode} words`)
+  }
+})

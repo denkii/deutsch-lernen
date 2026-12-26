@@ -56,8 +56,10 @@ export function home() {
 
 // Which language is being learned. Each course keeps its own lessons and words; points and the streak count for both.
 function courseSwitch() {
-  return h('div', { class: 'courses', role: 'group', 'aria-label': 'Course' }, Object.entries(COURSES).map(([id, c]) => h('button', { type: 'button', 'aria-pressed': String(id === course), onclick: () => { if (id !== course) setCourse(id) } },
+  const bar = h('div', { class: 'courses', role: 'group', 'aria-label': 'Course' }, Object.entries(COURSES).map(([id, c]) => h('button', { type: 'button', 'aria-pressed': String(id === course), onclick: () => { if (id === course) return; setCourse(id); document.querySelector('.courses [aria-pressed=true]')?.focus({ preventScroll: true }) } },
     h('strong', { lang: id }, c.own), h('span', { class: 'small' }, c.name))))
+  dropBar(bar, 'courses')
+  return bar
 }
 
 // The coloured card: points of today as a ring, the streak and the week.

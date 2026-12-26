@@ -48,7 +48,7 @@ export function glide(lens, to, jump) {
 }
 // Puts such a drop into a bar of tabs. With a key the next page goes on from where the drop was on the page before.
 const places = {}
-const CHOSEN = '[aria-current], [aria-selected=true]'
+const CHOSEN = '[aria-current], [aria-selected=true], [aria-pressed=true]'
 export function dropBar(bar, key) {
   const lens = document.createElement('i')
   lens.className = 'lens'; lens.setAttribute('aria-hidden', 'true')

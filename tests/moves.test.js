@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { settles, settle, glide, calm, moves, toTop } from '../js/motion.js'
+import { settles, settle, glide, calm, moves, toTop, dropBar } from '../js/motion.js'
 
 const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 
@@ -49,4 +49,14 @@ test('the libraries come from this site, before the app, and the security policy
   assert.ok(!/<script[^>]+https?:/.test(html))
   const csp = html.match(/Content-Security-Policy" content="([^"]+)"/)[1]
   assert.match(csp, /script-src 'self';/); assert.ok(!/unsafe-eval|script-src[^;]*unsafe-inline/.test(csp))
+})
+test('the drop also finds a pressed button, like the one of the chosen course', () => {
+  const saved = { document: globalThis.document, ResizeObserver: globalThis.ResizeObserver }
+  try {
+    const lens = { style: {}, setAttribute() {} }, chosen = { offsetLeft: 90, offsetWidth: 80 }
+    globalThis.document = { createElement: () => lens, documentElement: { classList: { contains: () => false } } }
+    globalThis.ResizeObserver = class { constructor(f) { this.f = f } observe() { this.f() } }
+    dropBar({ prepend() {}, querySelector: q => (q.includes('[aria-pressed=true]') ? chosen : null), scrollWidth: 1, clientWidth: 1 })
+    assert.equal(lens.style.transform, 'translateX(90px)'); assert.equal(lens.style.width, '80px')
+  } finally { Object.assign(globalThis, saved) }
 })
