@@ -1,3 +1,3 @@
 { "name": "D Learning Plattform", "short_name": "D Learning", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#e6eef2", "theme_color": "#e6eef2",
-  "description": "Learn German from A1 to C2 with lessons, tests and a tutor you can call.",
+  "description": "Learn German and Macedonian with lessons, tests and a tutor you can call.",
   "icons": [ { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }, { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }

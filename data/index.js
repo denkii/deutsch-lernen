@@ -9,11 +9,28 @@ import b1 from './b1.js'
 import b2 from './b2.js'
 import c1 from './c1.js'
 import c2 from './c2.js'
+import mkA1 from './mk-a1.js'
+import { langOf } from '../js/script.js'
 
 const more = (level, ...parts) => ({ ...level, lessons: [...level.lessons, ...parts.flat()] })
-export const levels = [more(a1, a1Part2, a1Part3), more(a2, a2Part2, a2Part3, a2Part4), b1, b2, c1, c2]
-export const levelById = id => levels.find(l => l.id === id)
-export const lessonById = id => levels.flatMap(l => l.lessons).find(l => l.id === id)
+const inCourse = (id, list) => list.map(l => ({ ...l, course: id }))
+const LEVELS = { de: inCourse('de', [more(a1, a1Part2, a1Part3), more(a2, a2Part2, a2Part3, a2Part4), b1, b2, c1, c2]), mk: inCourse('mk', [mkA1]) }
+// Two courses, one app. "course" and "levels" are what is being learned right now; ids of the Macedonian course start with "mk-",
+// so the progress of both lives side by side in the same document.
+export let course = 'de', levels = LEVELS.de
+export const allLevels = [...LEVELS.de, ...LEVELS.mk]
+export const levelById = id => allLevels.find(l => l.id === id)
+export const lessonById = id => allLevels.flatMap(l => l.lessons).find(l => l.id === id)
+export const courseOf = id => (String(id).startsWith('mk-') ? 'mk' : 'de')
+export const levelIdOf = id => String(id).match(/^(?:mk-)?[a-c][12]/)?.[0]
+export function useCourse(id) {
+  id = LEVELS[id] ? id : 'de'
+  if (id === course) return false
+  course = id; levels = LEVELS[id]; listsVersion++
+  return true
+}
+// The learner's level in the course that is open
+export const myLevel = (profile, list = levels) => list.find(l => l.id === (list[0].course === 'mk' ? profile?.levelMk : profile?.level)) ?? list[0]
 
 // The seven stops of a lesson
 export const STEPS = [['words', 'Words'], ['grammar', 'Grammar'], ['practice', 'Practice'], ['reading', 'Reading'], ['listening', 'Listening'], ['writing', 'Writing'], ['speaking', 'Speaking']]
@@ -21,27 +38,40 @@ export const STEPS = [['words', 'Words'], ['grammar', 'Grammar'], ['practice', '
 // "der Tisch, -e | table | Der Tisch ist groß." → an object the views can use
 export function parseWord(line, lessonId = '') {
   const [head, en, example] = line.split(' | ').map(s => s.trim())
+  if (langOf(head) === 'mk') return parseMk(head, en, example, lessonId)
   const noun = head.match(/^(der|die|das) (.+?)(?:, (.+)| \((Pl\.)\))?$/)
   if (!noun) return { id: `${lessonId}:${head}`, de: head, en, example }
   const [, article, word, plural, plOnly] = noun
   return { id: `${lessonId}:${article} ${word}`, de: `${article} ${word}`, article, word, plural: plOnly ? '' : (plural || ''), pluralOnly: !!plOnly, en, example }
 }
 
+// "книга (f), книги | book | Читам книга." The gender shows in еден, една, едно, as it does in der, die, das. "de" is the word itself.
+const ONE = { m: 'еден', f: 'една', n: 'едно', pl: 'едни' }
+function parseMk(head, en, example, lessonId) {
+  const noun = head.match(/^(.+?) \((m|f|n|pl)\)(?:, (.+))?$/)
+  if (!noun) return { id: `${lessonId}:${head}`, lang: 'mk', de: head, en, example }
+  const [, word, gender, plural] = noun
+  return { id: `${lessonId}:${word}`, lang: 'mk', de: word, article: ONE[gender], word, plural: plural || '', pluralOnly: gender === 'pl', en, example }
+}
+
 export const wordsOf = lesson => lesson.words.map(w => parseWord(w, lesson.id))
 
 const byId = new Map()
 export function wordById(id) {
-  if (!byId.size) for (const l of levels) for (const le of l.lessons) for (const w of wordsOf(le)) byId.set(w.id, w)
+  if (!byId.size) for (const l of allLevels) for (const le of l.lessons) for (const w of wordsOf(le)) byId.set(w.id, w)
   return byId.get(id) ?? own.get(id)
 }
+// The same, but only for words of the open course
+export const inThisCourse = w => (w.lang ?? 'de') === course
+export function myWord(id) { const w = wordById(id); return w && inThisCourse(w) ? w : undefined }
 
 // Word lists an admin made. Their words get ids of their own, so they never mix with course words.
 let own = new Map()
 export const listWords = list => list.words.map(w => ({ ...parseWord([w.de, w.en, w.example].filter(Boolean).join(' | '), `l-${list.id}`), ...(w.audio && { audio: w.audio }) }))
 export function useLists(lists) { own = new Map(lists.flatMap(listWords).map(w => [w.id, w])); listsVersion++ }
 export let listsVersion = 0
-// Every course word and every word of the admin's lists.
-export function allWords() { wordById(''); return [...byId.values(), ...own.values()] }
+// Every word of the open course and of the admin's lists in that language.
+export function allWords() { wordById(''); return [...byId.values(), ...own.values()].filter(inThisCourse) }
 
 // Three questions per level, easiest first. The first option is the right one.
 export const placement = [

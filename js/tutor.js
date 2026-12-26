@@ -1,7 +1,7 @@
 // Talking to the AI tutor. Chats stay on this device; the server only counts how many questions were asked.
 import { client, store } from './store.js'
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js'
-import { levels } from '../data/index.js'
+import { levels, myLevel, course } from '../data/index.js'
 import { currentLesson, lessonTopic } from './topic.js'
 
 const KEEP = 40, SEND = 12, SEND_CHARS = 9000
@@ -33,14 +33,14 @@ export function toSend(messages) {
 // Without a page of its own to talk about, the tutor knows the lesson she is on.
 const myTopic = () => { const c = currentLesson(store.state, levels); return c ? lessonTopic(c.lesson, c.level) : '' }
 
-export async function ask({ mode, messages, level = store.state.profile.level, topic = '', scenario, image }, { onText, signal } = {}) {
+export async function ask({ mode, messages, level = myLevel(store.state.profile).id, topic = '', scenario, image }, { onText, signal } = {}) {
   if (!store.user || !client) return { code: 'signed_out' }
   let text = ''
   try {
     const { data } = await client.auth.getSession()
     const res = await fetch(`${SUPABASE_URL}/functions/v1/tutor`, {
       method: 'POST', signal, headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data?.session?.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mode, level, topic: topic || myTopic(), scenario, image, messages: toSend(messages) }),
+      body: JSON.stringify({ mode, level: String(level).replace('mk-', ''), lang: String(level).startsWith('mk-') ? 'mk' : 'de', topic: topic || myTopic(), scenario, image, messages: toSend(messages) }),
     })
     if (!res.ok) return { code: res.status === 401 ? 'signed_out' : (await res.json().catch(() => null))?.code ?? 'busy' }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -118,15 +118,17 @@ export function splitCorrection(text) {
 
 // The scenes of the voice call and of the role play tab, in the order of the server's list.
 export const ROLES = [
-  { id: 'baeckerei', name: 'In der Bäckerei', en: 'At the bakery' },
-  { id: 'arzt', name: 'Beim Arzt', en: 'At the doctor' },
-  { id: 'wohnung', name: 'Wohnung ansehen', en: 'Viewing a flat' },
-  { id: 'vorstellung', name: 'Vorstellungs\u00adgespräch', en: 'Job interview' },
-  { id: 'restaurant', name: 'Im Restaurant', en: 'At a restaurant' },
-  { id: 'bahnhof', name: 'Am Bahnhof', en: 'At the station' },
-  { id: 'smalltalk', name: 'Smalltalk', en: 'Small talk' },
-  { id: 'thema', name: 'Über mein Lernthema', en: 'About my current lesson' },
+  { id: 'baeckerei', name: 'In der Bäckerei', mk: 'Во пекара', en: 'At the bakery' },
+  { id: 'arzt', name: 'Beim Arzt', mk: 'На лекар', en: 'At the doctor' },
+  { id: 'wohnung', name: 'Wohnung ansehen', mk: 'Гледам стан', en: 'Viewing a flat' },
+  { id: 'vorstellung', name: 'Vorstellungs\u00adgespräch', mk: 'Интервју за работа', en: 'Job interview' },
+  { id: 'restaurant', name: 'Im Restaurant', mk: 'Во ресторан', en: 'At a restaurant' },
+  { id: 'bahnhof', name: 'Am Bahnhof', mk: 'На станица', en: 'At the station' },
+  { id: 'smalltalk', name: 'Smalltalk', mk: 'Муабет', en: 'Small talk' },
+  { id: 'thema', name: 'Über mein Lernthema', mk: 'За мојата лекција', en: 'About my current lesson' },
 ]
+
+export const roleName = r => (course === 'mk' ? r.mk : r.name)
 
 // "✎ wrong → right | why" and "+ word | English" lines after a call; anything else is left out.
 export function parseSummary(text) {

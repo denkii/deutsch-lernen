@@ -1,11 +1,12 @@
-// Calling the tutor: pick a scene, then talk (or type) in German. Afterwards: what to fix and words to keep.
+// Calling the tutor: pick a scene, then talk (or type). Afterwards: what to fix and words to keep.
 import { h, de, button, icon, toast } from '../ui.js'
 import { store, keepWord, addPoints } from '../store.js'
-import { levels, wordsOf } from '../../data/index.js'
-import { ask, ROLES, WHY, parseSummary } from '../tutor.js'
+import { levels, wordsOf, course } from '../../data/index.js'
+import { ask, ROLES, roleName, WHY, parseSummary } from '../tutor.js'
+import { t as tr, lang, langName } from '../lang.js'
 import { canRecord, hear } from '../record.js'
 import { callStart, callStep, listenTurn, takeSentences } from '../call.js'
-import { sayNow, unlockSpeech, stop, hasVoice } from '../speech.js'
+import { sayNow, unlockSpeech, stop, hasLiveVoice as hasVoice } from '../speech.js'
 import { celebrate, calm } from '../motion.js'
 import { tap } from '../feel.js'
 
@@ -21,21 +22,21 @@ function ready() {
 // The page is left: the microphone and the voice stop at once.
 export function endCall() { leave?.(); leave = null }
 
-// Course words by their German form, for "Add to my words".
-let course = null
+// Course words by the word itself, for "Add to my words".
+let known = null, knownFor = ''
 function courseWord(text) {
-  if (!course) { course = new Map(); for (const l of levels) for (const le of l.lessons) for (const w of wordsOf(le)) if (!course.has(w.de.toLowerCase())) course.set(w.de.toLowerCase(), w) }
-  return course.get(text.trim().toLowerCase()) ?? null
+  if (knownFor !== course) { known = new Map(); knownFor = course; for (const l of levels) for (const le of l.lessons) for (const w of wordsOf(le)) if (!known.has(w.de.toLowerCase())) known.set(w.de.toLowerCase(), w) }
+  return known.get(text.trim().toLowerCase().replace(/^(еден|една|едно) /, '')) ?? null
 }
 
 export function callView(roleId) {
   const role = ROLES.find(r => r.id === roleId)
   if (role) return callScreen(role)
-  const card = r => h('a', { class: r.id === 'thema' ? 'scene-card wide' : 'scene-card', href: `#/call/${r.id}`, onclick: ready }, de(r.name, 'strong'), h('span', { class: 'muted small' }, r.en))
+  const card = r => h('a', { class: r.id === 'thema' ? 'scene-card wide' : 'scene-card', href: `#/call/${r.id}`, onclick: ready }, de(roleName(r), 'strong'), h('span', { class: 'muted small' }, r.en))
   return h('div', { class: 'call-pick' },
     h('a', { class: 'back', href: '#/' }, icon('back'), 'Home'),
     h('h1', {}, 'Call your tutor'),
-    h('p', { class: 'lead muted' }, 'Speak German out loud. The tutor answers with its voice, and you can type whenever you like.'),
+    h('p', { class: 'lead muted' }, `Speak ${langName()} out loud. The tutor answers${hasVoice() ? ' with its voice' : ''}, and you can type whenever you like.`),
     !store.user
       ? h('div', { class: 'panel' }, h('p', {}, 'Sign in to call the tutor.'), h('a', { class: 'btn', href: '#/account' }, 'Sign in'))
       : [
@@ -58,14 +59,14 @@ function callScreen(role) {
   const time = h('span', { class: 'call-time' }, '0:00')
   const lines = h('ol', { class: 'call-lines', 'aria-label': 'What was said' })
   const hint = h('p', { class: 'call-hint', role: 'status' })
-  const text = h('input', { type: 'text', lang: 'de', enterkeyhint: 'send', 'aria-label': 'Type your answer in German', placeholder: 'Schreib auf Deutsch …', maxlength: '500' })
+  const text = h('input', { type: 'text', lang: lang(), enterkeyhint: 'send', 'aria-label': `Type your answer in ${langName()}`, placeholder: tr('write'), maxlength: '500' })
   const typeForm = h('form', { class: 'call-type', hidden: true, onsubmit: e => { e.preventDefault(); typed() } }, text, h('button', { class: 'btn send', 'aria-label': 'Send' }, icon('send')))
   const muteBtn = h('button', { type: 'button', class: 'call-btn', 'aria-pressed': 'false', onclick: () => { set({ type: 'mute' }); if (s.muted) listening?.abort('drop'); else listen() } }, icon('muted'), h('span', {}, 'Mute'))
   const doneBtn = h('button', { type: 'button', class: 'call-btn', onclick: () => listening?.abort('done') }, icon('ok'), h('span', {}, 'I’m done'))
   const typeBtn = h('button', { type: 'button', class: 'call-btn', 'aria-pressed': 'false', onclick: () => showType(!typing) }, icon('pen'), h('span', {}, 'Type'))
   const hangBtn = h('button', { type: 'button', class: 'call-btn hang', onclick: () => hangUp() }, icon('phone'), h('span', {}, 'Hang up'))
   const live = h('div', { class: 'call-live' },
-    h('header', { class: 'call-top' }, h('span', {}, de(role.name, 'strong'), h('span', { class: 'small' }, role.en)), time),
+    h('header', { class: 'call-top' }, h('span', {}, de(roleName(role), 'strong'), h('span', { class: 'small' }, role.en)), time),
     h('div', { class: 'call-stage' }, orb, state), lines, hint, typeForm,
     h('div', { class: 'call-bar' }, muteBtn, doneBtn, typeBtn, hangBtn))
   const page = h('div', { class: 'call' }, live)
@@ -81,7 +82,7 @@ function callScreen(role) {
     doneBtn.disabled = s.phase !== 'listening' || s.muted || !mic
     hint.textContent = s.hint || (s.phase === 'listening' && !mic ? 'Type your answer below.' : '')
     const all = s.answer && !s.done ? [...s.transcript, { role: 'assistant', text: s.answer }] : s.transcript
-    lines.replaceChildren(...all.map(l => h('li', { class: l.role, lang: 'de' }, h('span', { class: 'sr' }, l.role === 'user' ? 'You: ' : 'Tutor: '), l.text)))
+    lines.replaceChildren(...all.map(l => h('li', { class: l.role, lang: lang() }, h('span', { class: 'sr' }, l.role === 'user' ? 'You: ' : 'Tutor: '), l.text)))
     lines.scrollTop = lines.scrollHeight
   }
   const set = e => { s = callStep(s, e); paint(); if (s.phase === 'ended') finish() }
@@ -125,7 +126,7 @@ function callScreen(role) {
     if (!got || s.phase !== 'listening') return
     if (got.silent) { set({ type: 'silent' }); return listen() }
     set({ type: 'recorded' })
-    const r = await hear(got)
+    const r = await hear({ ...got, lang: lang() })
     if (s.phase !== 'hearing') return
     if (r.code === 'bad_request') { set({ type: 'heard', text: '' }); return listen() }
     if (r.code) return set({ type: 'error', code: r.code })
@@ -163,7 +164,7 @@ function callScreen(role) {
     const box = h('div', { class: 'panel' }, h('p', { class: 'typing', 'aria-label': 'Looking at what you said' }, h('i'), h('i'), h('i')))
     const again = h('div', { class: 'row' }, h('a', { class: 'btn', href: `#/call/${role.id}`, onclick: e => { ready(); if (location.hash === `#/call/${role.id}`) { e.preventDefault(); page.replaceWith(callScreen(role)) } } }, 'Call again'), h('a', { class: 'btn quiet', href: '#/call' }, 'Other scenes'))
     page.replaceChildren(h('div', { class: 'call-end' },
-      h('h1', {}, turns ? 'Gut gemacht!' : 'Call ended'),
+      h('h1', {}, turns ? tr('wellDone') : 'Call ended'),
       s.message && h('p', { class: 'note', role: 'alert' }, s.message),
       turns ? h('p', { class: 'lead' }, `You spoke ${turns} ${turns === 1 ? 'time' : 'times'} in ${time.textContent} minutes. ${Math.min(turns, 10)} ${turns === 1 ? 'point' : 'points'} for today.`) : null,
       turns ? box : null, again))
@@ -184,8 +185,8 @@ function callScreen(role) {
     }
     box.replaceChildren(
       h('h2', {}, 'Better like this'),
-      fixes.length ? h('ul', { class: 'fixes' }, fixes.map(f => h('li', {}, h('s', { lang: 'de' }, f.wrong), h('strong', { lang: 'de' }, f.right), f.why && h('span', { class: 'muted' }, f.why))))
-        : h('p', {}, 'No mistakes worth mentioning. ', de('Super!')),
+      fixes.length ? h('ul', { class: 'fixes' }, fixes.map(f => h('li', {}, h('s', { lang: lang() }, f.wrong), h('strong', { lang: lang() }, f.right), f.why && h('span', { class: 'muted' }, f.why))))
+        : h('p', {}, 'No mistakes worth mentioning. ', de(tr('super'))),
       ...(words.length ? [h('h2', {}, 'Words from the call'), h('ul', { class: 'call-words' }, words.map(w => h('li', {}, h('span', {}, de(w.de, 'strong'), h('span', { class: 'muted' }, w.en)), keep(w))))] : []))
   }
 
@@ -195,7 +196,7 @@ function callScreen(role) {
     started = Date.now()
     clock = setInterval(() => { const sec = Math.floor((Date.now() - started) / 1000); time.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` }, 1000)
     glow()
-    if (!voiced) hint.textContent = 'This device has no German voice, so the answers appear as text.'
+    if (!voiced) hint.textContent = `This device has no ${langName()} voice, so the answers appear as text.`
     set({ type: 'start' }); tutorTurn()
   }
   const gate = h('div', { class: 'call-gate' }, h('button', { type: 'button', class: 'btn big', onclick: () => { ready(); begin() } }, icon('phone'), 'Start the call'))

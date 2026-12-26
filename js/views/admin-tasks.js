@@ -1,7 +1,9 @@
 // Giving a task, the list of all tasks, looking at one and correcting it, and the word lists.
 import { h, de, button, icon, toast, date } from '../ui.js'
 import { store } from '../store.js'
-import { STEPS, levels } from '../../data/index.js'
+import { STEPS, allLevels as levels } from '../../data/index.js'
+import { levelLabel } from '../lang.js'
+import { langOf } from '../script.js'
 import { allOwn, allTasks, oneTask, addTasks, changeTask, deleteTasks, reviewTask, mailTasks, allLists, saveList, deleteList } from '../admin.js'
 import { taskState, taskTitle, stepsDone, parseList, listText, dueText, doneLate, RATINGS } from '../tasks.js'
 import { removeFiles, removeRecordings, voiceUrls } from '../voice.js'
@@ -46,8 +48,8 @@ function form(list, lists, allLessons, userId, old) {
     text: () => h('label', {}, 'What should they do?', h('input', { name: 'title', required: true, maxlength: '160', placeholder: 'Write 5 sentences about your weekend', value: old?.kind === 'text' ? old.title : '' })),
     voice: () => h('label', {}, 'What should they say?', h('input', { name: 'title', required: true, maxlength: '160', placeholder: 'Tell me about your day in five sentences', value: old?.kind === 'voice' ? old.title : '' })),
     own: () => own.length ? h('label', {}, 'Lesson', h('select', { name: 'own' }, own.map(l => option(l.id, l.title, l.id === old?.own_id)))) : h('p', {}, 'You have no visible lesson yet. ', h('a', { href: '#/admin/own/new' }, 'Write the first one')),
-    lesson: () => h('label', {}, 'Lesson', h('select', { name: 'ref' }, levels.map(l => h('optgroup', { label: l.name }, l.lessons.map(x => option(x.id, `${x.title} (${x.en})`, x.id === old?.ref)))))),
-    test: () => h('label', {}, 'Test', h('select', { name: 'ref' }, h('optgroup', { label: 'Level tests' }, levels.map(l => option(l.id, taskTitle('test', l.id), l.id === old?.ref))), levels.map(l => h('optgroup', { label: `Lesson tests ${l.name}` }, l.lessons.map(x => option(x.id, x.title, x.id === old?.ref)))))),
+    lesson: () => h('label', {}, 'Lesson', h('select', { name: 'ref' }, levels.map(l => h('optgroup', { label: levelLabel(l) }, l.lessons.map(x => option(x.id, `${x.title} (${x.en})`, x.id === old?.ref)))))),
+    test: () => h('label', {}, 'Test', h('select', { name: 'ref' }, h('optgroup', { label: 'Level tests' }, levels.map(l => option(l.id, taskTitle('test', l.id), l.id === old?.ref))), levels.map(l => h('optgroup', { label: `Lesson tests ${levelLabel(l)}` }, l.lessons.map(x => option(x.id, x.title, x.id === old?.ref)))))),
     words: () => h('label', {}, 'How many different words', h('select', { name: 'ref' }, ['10', '20', '30', '50'].map(n => option(n, `${n} words`, n === old?.ref)))),
     list: () => lists.length ? h('label', {}, 'Word list', h('select', { name: 'list' }, lists.map(l => option(l.id, `${l.title} (${l.words.length} words)`, l.id === old?.list_id)))) : h('p', {}, 'There is no word list yet. ', h('a', { href: '#/admin/list/new' }, 'Make the first one')),
   }
@@ -176,13 +178,13 @@ function judge(t, reload) {
 
 function correct(t, reload, level) {
   const status = h('p', { role: 'status' })
-  const text = h('textarea', { name: 'corrected', rows: '10', lang: 'de', maxlength: '8000' }); text.value = t.answer
+  const text = h('textarea', { name: 'corrected', rows: '10', lang: langOf(t.answer), maxlength: '8000' }); text.value = t.answer
   const comment = noteInput(t.comment)
   const send = h('button', { class: 'btn' }, 'Send correction')
   const help = h('button', { type: 'button', class: 'btn quiet', onclick: async () => {
     if ((text.value.trim() !== t.answer.trim() || comment.value.trim()) && !confirm('Replace what you have written with the suggestion?')) return
     help.disabled = true; status.textContent = 'The tutor is reading the text …'
-    const r = await ask({ mode: 'correct', level: level?.toLowerCase(), messages: [{ role: 'user', content: `Task: ${t.title}\n\nText:\n${t.answer}` }] }, { onText: s => { const c = splitCorrection(s); text.value = c.corrected; comment.value = c.comment } })
+    const r = await ask({ mode: 'correct', level: langOf(t.answer) === 'mk' ? 'mk-a1' : level?.toLowerCase(), messages: [{ role: 'user', content: `Task: ${t.title}\n\nText:\n${t.answer}` }] }, { onText: s => { const c = splitCorrection(s); text.value = c.corrected; comment.value = c.comment } })
     help.disabled = false
     if (!r.text) { text.value = t.answer; status.textContent = WHY[r.code] ?? WHY.busy; return }
     status.textContent = 'This is only a suggestion. Read it before you send it.'
@@ -226,8 +228,8 @@ export function listEditView(id) {
       save.disabled = true; status.textContent = 'Saving …'
       try { const said = await voice.store(found, 'lists'); await saveList(l?.id, { title: String(new FormData(e.target).get('title')).trim(), words: said }); await removeFiles('voices', voice.unused(said)); toast(`Saved ${found.length} ${found.length === 1 ? 'word' : 'words'}`); location.hash = '#/admin/lists' } catch (err) { console.warn('list', err); save.disabled = false; status.textContent = failed }
     } }, h('label', {}, 'Name', name), writer(words, name, status),
-    h('label', {}, 'Words, one per line: German | English | example', words),
-    h('p', { class: 'muted' }, 'Write nouns with der, die or das. The plural after a comma and the example are optional. Instead of | you can also type =.'), voice.el, save, status),
+    h('label', {}, 'Words, one per line: German or Macedonian | English | example', words),
+    h('p', { class: 'muted' }, 'Write German nouns with der, die or das, and Macedonian nouns with (m), (f) or (n) after the word: книга (f), книги. The plural after a comma and the example are optional. Instead of | you can also type =.'), voice.el, save, status),
     l && h('div', { class: 'row' }, button('Delete list', async () => {
       if (!confirm(`Delete "${l.title}"? Its words leave the word trainer${used ? `, and ${used} ${used === 1 ? 'task' : 'tasks'} with it ${used === 1 ? 'is' : 'are'} deleted` : ''}. This cannot be undone.`)) return
       try { await deleteList(l.id); await removeFiles('voices', l.words.map(w => w.audio)); toast('List deleted'); location.hash = '#/admin/lists' } catch { toast('Not deleted. Check the connection and try again.') }
@@ -237,7 +239,7 @@ export function listEditView(id) {
 
 // The tutor writes a first version of a list; the admin checks it and saves it.
 function writer(words, name, status) {
-  const topic = h('input', { maxlength: '100', placeholder: 'In the kitchen' }), level = h('select', {}, levels.map(l => option(l.id, l.name))), n = h('select', {}, ['10', '20', '30'].map(x => option(x, `${x} words`, x === '20')))
+  const topic = h('input', { maxlength: '100', placeholder: 'In the kitchen' }), level = h('select', {}, levels.map(l => option(l.id, levelLabel(l)))), n = h('select', {}, ['10', '20', '30'].map(x => option(x, `${x} words`, x === '20')))
   const go = h('button', { type: 'button', class: 'btn quiet', onclick: async () => {
     if (!topic.value.trim()) { topic.focus(); status.textContent = 'Write a topic first.'; return }
     const before = words.value.trim()

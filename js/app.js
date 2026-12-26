@@ -1,7 +1,8 @@
 import { h, icon } from './ui.js'
-import { store, onChange, startAccount } from './store.js'
+import { store, onChange, startAccount, setCourse } from './store.js'
+import { useCourse, courseOf } from '../data/index.js'
 import { stable } from './state.js'
-import { stop } from './speech.js'
+import { stop, showSound } from './speech.js'
 import { tap } from './feel.js'
 import { home, levelView, lessonView, wordsView, listView, placementView } from './views/learn.js'
 import { tasksView, taskView } from './views/tasks.js'
@@ -30,7 +31,7 @@ const watch = {
   personal: () => store.user?.id ?? '',
 }
 const routes = [
-  [/^\/?$/, home, 'Learn', 'live'], [/^\/level\/(\w+)$/, levelView, 'Learn', 'live'], [/^\/lesson\/([\w-]+)\/(\w+)$/, lessonView, 'Learn'],
+  [/^\/?$/, home, 'Learn', 'live'], [/^\/level\/([\w-]+)$/, levelView, 'Learn', 'live'], [/^\/lesson\/([\w-]+)\/(\w+)$/, lessonView, 'Learn'],
   [/^\/words$/, wordsView, 'Words'], [/^\/list\/([\w-]+)$/, listView, 'Words', 'lists'], [/^\/tasks$/, tasksView, 'Learn', 'live'], [/^\/task\/([\w-]+)$/, taskView, 'Learn', 'work'],
   [/^\/tests$/, testsView, 'Tests', 'live'], [/^\/test\/(level|lesson)\/([\w-]+)$/, testView, 'Tests'],
   [/^\/own\/([\w-]+)$/, ownView, 'Learn', 'lessons'], [/^\/admin\/own$/, ownListView, 'Account', 'personal'], [/^\/admin\/own\/([\w-]+)$/, ownEditView, 'Account', 'personal'], [/^\/admin\/emails$/, emailsView, 'Account', 'personal'],
@@ -60,10 +61,17 @@ function drawNav(active) {
   placeLens()
 }
 let active = 'Learn'
+// A link to a lesson or test opens the course it belongs to; every other page shows the course she chose.
+function rightCourse(path) {
+  const chosen = store.state.profile.course ?? 'de', ref = path.match(/^\/(?:level|lesson|test\/level|test\/lesson)\/([\w-]+)/)?.[1]
+  const want = ref ? courseOf(ref) : /^\/(exam|placement)\b/.test(path) ? 'de' : chosen
+  if (want === chosen) useCourse(want); else setCourse(want)
+}
 function render(keepPlace) {
   const path = location.hash.slice(1)
   let el = null
   mode = undefined
+  rightCourse(path); showSound()
   tutorPage(path)
   for (const [re, view, tab, kind] of routes) {
     const m = path.match(re)
@@ -82,7 +90,7 @@ function render(keepPlace) {
 }
 // Pages fade into each other where the browser can do that and nobody asked for less motion.
 const calm = matchMedia('(prefers-reduced-motion: reduce)')
-// Tap a German word to see what it means.
+// Tap a German or Macedonian word to see what it means.
 document.addEventListener('click', e => {
   if (e.defaultPrevented || e.button !== 0 || String(getSelection?.() ?? '').trim()) return
   if (!e.target.closest?.('main, #tutor .chat') || !lookupAllowed(location.hash.slice(1), e.target)) return
@@ -95,8 +103,10 @@ addEventListener('hashchange', () => {
   if (document.startViewTransition && !calm.matches && !document.hidden) document.startViewTransition(() => render()).finished.catch(() => {})
   else render()
 })
+const showLatin = () => { document.documentElement.dataset.latin = store.state.profile.latin === false ? 'off' : 'on' }
 onChange(() => {
   const { theme, look } = store.state.profile
+  showLatin()
   if (theme || look) globalThis.setLook({ theme, mode: look })
   drawNav(active)
   document.querySelector('#storage').hidden = store.storageOk || !!store.user
@@ -108,6 +118,7 @@ onChange(() => {
 // A small tick for every tap on something that does something.
 document.addEventListener('click', e => { if (e.isTrusted && e.target.closest?.('button, .btn, #nav a, a.sign, .continue, .quick, .plan, .scene-card, .call-hero, .choice, .token, .letter, .chip, label.look')) tap() }, true)
 document.querySelector('.skip').addEventListener('click', () => main.focus())
+showLatin()
 render()
 startAccount().catch(e => console.warn('account', e))
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {})

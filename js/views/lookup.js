@@ -1,5 +1,6 @@
-// The sheet that opens when she taps a German word, and the word search.
-import { h, de, button, icon, toast, word, pluralText } from '../ui.js'
+// The sheet that opens when she taps a word, and the word search.
+import { h, de, button, icon, toast, word, pluralText, latin } from '../ui.js'
+import { lang, langName } from '../lang.js'
 import { store, keepWord } from '../store.js'
 import { wordById } from '../../data/index.js'
 import { findWord, searchWords } from '../lookup.js'
@@ -14,7 +15,7 @@ export function openWord(found, asked = String(found)) {
   sheet ??= document.body.appendChild(h('dialog', { class: 'word-sheet', 'aria-labelledby': 'word-sheet-title', onclick: e => { if (e.target === sheet) sheet.close() } }))
   const close = h('button', { type: 'button', class: 'icon-btn sheet-close', 'aria-label': 'Close', onclick: () => sheet.close() }, icon('no'))
   if (!w) {
-    sheet.replaceChildren(close, h('h2', { id: 'word-sheet-title', lang: 'de' }, asked),
+    sheet.replaceChildren(close, h('h2', { id: 'word-sheet-title', lang: lang() }, asked),
       h('p', {}, 'This word is not in the course words yet. The tutor can explain it.'),
       h('div', { class: 'row' }, button('Ask the tutor', () => { sheet.close(); openTutor({ as: 'ask', text: `What does „${asked}“ mean? Give one short example sentence.`, sendNow: true }) })))
   } else {
@@ -22,7 +23,7 @@ export function openWord(found, asked = String(found)) {
     keep.disabled = mine(w)
     sheet.replaceChildren(close,
       h('h2', { id: 'word-sheet-title', class: 'sheet-word' }, word(w)),
-      h('p', { class: 'sheet-en' }, w.en),
+      latin(w.de), h('p', { class: 'sheet-en' }, w.en),
       pluralText(w) && h('p', { class: 'muted' }, pluralText(w)),
       w.example && de(w.example, 'p', 'example'),
       h('div', { class: 'row' }, speakIcon(w.de, w), keep))
@@ -32,14 +33,14 @@ export function openWord(found, asked = String(found)) {
 }
 
 export function searchView() {
-  const field = h('input', { type: 'search', 'aria-label': 'Search words in German or English', placeholder: 'German or English', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search' })
+  const field = h('input', { type: 'search', 'aria-label': `Search words in ${langName()} or English`, placeholder: `${langName()} or English`, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search' })
   const count = h('p', { class: 'muted small', role: 'status' })
   const out = h('ul', { class: 'results' })
   const run = () => {
     const q = field.value, found = searchWords(q)
     out.replaceChildren(...found.map(w => h('li', {}, h('button', { type: 'button', class: 'result', onclick: () => openWord(w) },
       h('span', {}, word(w), h('span', { class: 'muted' }, ` ${pluralText(w)}`)), h('span', { class: 'muted' }, w.en)))))
-    count.textContent = !q.trim() ? 'Type a few letters. ae, oe, ue and ss work for ä, ö, ü and ß.' : found.length ? `${found.length}${found.length === 40 ? '+' : ''} ${found.length === 1 ? 'word' : 'words'}` : 'No words found. Try the English word or fewer letters.'
+    count.textContent = !q.trim() ? lang() === 'mk' ? 'Type a few letters. Latin letters work as well: voda finds вода.' : 'Type a few letters. ae, oe, ue and ss work for ä, ö, ü and ß.' : found.length ? `${found.length}${found.length === 40 ? '+' : ''} ${found.length === 1 ? 'word' : 'words'}` : 'No words found. Try the English word or fewer letters.'
   }
   field.addEventListener('input', run); run()
   queueMicrotask(() => field.focus({ preventScroll: true }))

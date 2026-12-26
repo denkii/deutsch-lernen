@@ -284,3 +284,14 @@ html:has(.cards-page, .game-page) { overflow-x: clip; }
 /* smaller text in the tutor (the input stays at 16px so iPhones do not zoom in) */
 #tutor .chat { font-size: .9375rem; line-height: 1.45; } #tutor .chat .chip { font-size: .875rem; min-height: 2.75rem; } #tutor .chat .fine { font-size: .8125rem; }
 .call-lines { font-size: .9375rem; }
+
+/* Two courses: the switch on the home page, and what Macedonian words need */
+.courses { display: flex; gap: .25rem; padding: .25rem; margin: 0 0 1.25rem; background: color-mix(in oklab, var(--line) 55%, var(--sky)); border-radius: var(--r-btn); }
+.courses button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .05rem; min-height: 3rem; padding: .35rem .5rem; border: 0; border-radius: var(--r-btn); background: none; color: var(--ink); font: inherit; line-height: 1.25; cursor: pointer; transition: background-color .2s, box-shadow .2s; }
+.courses button[aria-pressed=true] { background: var(--paper); box-shadow: var(--lift); } .courses .small { color: var(--soft); }
+.g-pl { color: var(--ink); }
+.gender { font-size: .75rem; font-weight: 700; text-decoration: none; border: 1.5px solid currentColor; border-radius: 99px; padding: 0 .4rem; vertical-align: .15em; cursor: help; }
+.latin { margin: 0; font-size: .9375rem; } [data-latin=off] .latin { display: none; }
+/* Slanted Cyrillic letters look like other letters, which is hard for beginners. */
+[lang=mk] { font-style: normal !important; }
+[data-sound=off] .sound { display: none; } .note.calm { background: var(--paper); color: var(--soft); }

@@ -1,4 +1,6 @@
 // The learner's side of tasks: on the home page, as a list, and one written task to hand in.
+import { lang } from '../lang.js'
+import { langOf } from '../script.js'
 import { h, de, button, icon, bar, toast, date } from '../ui.js'
 import { store, setNote, handIn, handInVoice, loadWork } from '../store.js'
 import { upload } from '../voice.js'
@@ -47,7 +49,7 @@ export function tasksView() {
 export const correction = (before, after) => {
   const marks = diffWords(before, after, true)
   let i = 0
-  return h('p', { class: 'own', lang: 'de' }, after.split(/(\s+)/).filter(Boolean).map(part => (/^\s+$/.test(part) || marks[i++].ok ? part : h('mark', {}, part))))
+  return h('p', { class: 'own', lang: langOf(after) }, after.split(/(\s+)/).filter(Boolean).map(part => (/^\s+$/.test(part) || marks[i++].ok ? part : h('mark', {}, part))))
 }
 export const review = t => t.reviewed_at && (t.corrected || t.comment || t.rating) ? h('section', { class: 'panel' }, h('h2', {}, t.rating ? RATINGS[t.rating] : 'Last comment'),
   t.comment && h('p', { class: 'own' }, t.comment),
@@ -87,7 +89,7 @@ export function taskView(id) {
 
   if (state === 'done') return h('div', {}, top, head, review(t), h('h2', {}, 'Your text'), de(t.answer, 'p', 'own'))
   const key = `task/${id}`, status = h('p', { role: 'status' })
-  const area = h('textarea', { rows: '10', lang: 'de', maxlength: '6000', spellcheck: 'true', 'aria-label': 'Your text', oninput: () => { ready(); clearTimeout(timer); timer = setTimeout(keep, 600) }, onblur: () => keep() })
+  const area = h('textarea', { rows: '10', lang: lang(), maxlength: '6000', spellcheck: 'true', 'aria-label': 'Your text', oninput: () => { ready(); clearTimeout(timer); timer = setTimeout(keep, 600) }, onblur: () => keep() })
   let timer
   const keep = () => { clearTimeout(timer); if (area.value !== (store.state.notes[key]?.text ?? t.answer ?? '')) setNote(key, area.value) }
   area.value = store.state.notes[key]?.text ?? t.answer ?? ''

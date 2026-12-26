@@ -1,5 +1,6 @@
 // What a task is, how far the learner is with it, and how it is called. No server, no page.
-import { STEPS, levelById, lessonById, listWords, parseWord } from '../data/index.js'
+import { STEPS, levelById, lessonById, levelIdOf, listWords, parseWord } from '../data/index.js'
+import { levelLabel } from './lang.js'
 import { dayKey, pointsOn } from './state.js'
 
 export const RATINGS = { great: 'Sehr gut!', good: 'Gut gemacht!', again: 'Please try again' }
@@ -52,7 +53,7 @@ export const doneLate = task => !!(task.due && task.done_at) && dayKey(new Date(
 
 export function taskHref(task, state) {
   if (task.kind === 'lesson') return `#/lesson/${task.ref}/${nextStep(state.steps, task.ref)}`
-  if (task.kind === 'test') return `#/test/${task.ref.includes('-') ? 'lesson' : 'level'}/${task.ref}`
+  if (task.kind === 'test') return `#/test/${lessonById(task.ref) ? 'lesson' : 'level'}/${task.ref}`
   if (task.kind === 'words') return '#/words'
   if (task.kind === 'list') return `#/list/${task.list_id}`
   if (task.kind === 'own') return `#/own/${task.own_id}`
@@ -63,9 +64,9 @@ export function taskTitle(kind, ref, list) {
   if (kind === 'words') return `Practise ${ref} words`
   if (kind === 'list') return `Learn the words: ${list.title}`
   if (kind === 'own') return `Lesson: ${list.title}`
-  const lesson = lessonById(ref), level = levelById(ref.slice(0, 2))
-  if (kind === 'test') return lesson ? `Test ${level.name}: ${lesson.title}` : `Level test ${level.name}`
-  return `Lesson ${level.name}: ${lesson.title}`
+  const lesson = lessonById(ref), level = levelById(levelIdOf(ref)), name = levelLabel(level)
+  if (kind === 'test') return lesson ? `Test ${name}: ${lesson.title}` : `Level test ${name}`
+  return `Lesson ${name}: ${lesson.title}`
 }
 
 // One word per line: German | English | example. "=", a tab or a dash between spaces work as well.
@@ -81,19 +82,19 @@ export function parseList(text) {
   }
   return { words, bad }
 }
-// One question per line: question | right answer | wrong answer. "richtig" or "falsch" alone make it true or false.
+// One question per line: question | right answer | wrong answer. "richtig" or "falsch" ("точно", "неточно") alone make it true or false.
 export function parseQuestions(text) {
   const questions = [], bad = []
   for (const line of text.split('\n').map(l => l.trim()).filter(Boolean)) {
     const [q, ...a] = line.split('|').map(s => s.trim()).filter(Boolean)
-    const single = a.length === 1 && /^(richtig|falsch)$/i.test(a[0])
+    const single = a.length === 1 && /^(richtig|falsch|точно|неточно)$/i.test(a[0])
     if (!q || (a.length < 2 && !single) || a.length > 5 || new Set(a).size < a.length) bad.push(line)
     else questions.push({ q, a: single ? [a[0].toLowerCase()] : a })
   }
   return { questions, bad }
 }
 export const questionsText = list => list.map(({ q, a }) => [q, ...a].join(' | ')).join('\n')
-export const ownQuestion = ({ q, a }) => (a.length === 1 ? ['tf', q, a[0] === 'richtig', ''] : ['mc', q, a, ''])
+export const ownQuestion = ({ q, a }) => (a.length === 1 ? ['tf', q, ['richtig', 'точно'].includes(a[0]), ''] : ['mc', q, a, ''])
 export const listText = words => words.map(w => [w.de, w.en, w.example].filter(Boolean).join(' | ')).join('\n')
 
 export function lastDays(state, n, today = new Date()) {

@@ -1,6 +1,8 @@
 // Everything about one learner, on six short pages.
 import { h, de, button, date, toast, bar, word } from '../ui.js'
-import { STEPS, levels } from '../../data/index.js'
+import { STEPS, allLevels as levels } from '../../data/index.js'
+import { levelLabel } from '../lang.js'
+import { langOf } from '../script.js'
 import { learnerDetail, setGoal, getNote, saveNote, getRival, setRival } from '../admin.js'
 import { concerns, skills, wordStats, calendar, lastActive, ago, average } from '../insights.js'
 import { bars, heat, parts, table } from '../charts.js'
@@ -46,12 +48,12 @@ const VIEWS = {
   },
   lessons({ l }) {
     const started = level => level.lessons.some(x => STEPS.some(([s]) => l.steps[`${x.id}/${s}`])) || l.steps[`${level.id}/test`]
-    const shown = levels.filter(x => started(x) || x.name === l.level)
+    const shown = levels.filter(x => started(x) || (x.course === 'de' && x.name === l.level))
     const cell = (key, name) => { const s = l.steps[key]?.s; return h('td', { class: s === undefined ? 'none' : `mark ${s >= 80 ? 'm3' : s >= 60 ? 'm2' : 'm1'}`, 'data-tip': s === undefined ? undefined : `${name}: ${s} %${l.steps[key].t ? `, ${date(l.steps[key].t)}` : ''}` }, s === undefined ? '–' : String(s)) }
     return [h('p', { class: 'muted' }, 'Best result of every step in per cent. Grammar, writing and speaking count as 100 when they are done.'),
-      shown.map(level => [h('h2', {}, `${level.name}: ${level.title}`), l.steps[`${level.id}/test`] && h('p', {}, `Level test: ${l.steps[`${level.id}/test`].s} %`),
-        h('div', { class: 'table', tabindex: '0', role: 'region', 'aria-label': `Lessons ${level.name}` }, h('table', { class: 'grid-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Lesson'), STEPS.map(([, n]) => h('th', { scope: 'col' }, n)), h('th', { scope: 'col' }, 'Test'))),
-          h('tbody', {}, level.lessons.map(x => h('tr', {}, h('th', { scope: 'row', lang: 'de' }, x.title), STEPS.map(([s, n]) => cell(`${x.id}/${s}`, n)), cell(`${x.id}/test`, 'Test'))))))])]
+      shown.map(level => [h('h2', {}, `${levelLabel(level)}: ${level.title}`), l.steps[`${level.id}/test`] && h('p', {}, `Level test: ${l.steps[`${level.id}/test`].s} %`),
+        h('div', { class: 'table', tabindex: '0', role: 'region', 'aria-label': `Lessons ${levelLabel(level)}` }, h('table', { class: 'grid-table' }, h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Lesson'), STEPS.map(([, n]) => h('th', { scope: 'col' }, n)), h('th', { scope: 'col' }, 'Test'))),
+          h('tbody', {}, level.lessons.map(x => h('tr', {}, h('th', { scope: 'row', lang: langOf(x.title) }, x.title), STEPS.map(([s, n]) => cell(`${x.id}/${s}`, n)), cell(`${x.id}/test`, 'Test'))))))])]
   },
   words({ l, detail }) {
     const s = wordStats(detail.cards)

@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
   const form = new FormData()
   form.set('file', new Blob([audio], { type }), `speech.${TYPES[type]}`)
   form.set('model', MODEL)
-  form.set('language', 'de')
+  form.set('language', new URL(req.url).searchParams.get('lang') === 'mk' ? 'mk' : 'de')
   form.set('temperature', '0')
   form.set('response_format', 'json')
   try {

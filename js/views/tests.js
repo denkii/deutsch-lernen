@@ -1,6 +1,7 @@
 // Tests, results, progress and the account page.
 import { h, de, button, icon, bar, sign, toast, date } from '../ui.js'
-import { STEPS, levels, levelById, lessonById } from '../../data/index.js'
+import { STEPS, levels, allLevels, levelById, levelIdOf, lessonById, myLevel, course, courseOf, useCourse } from '../../data/index.js'
+import { t as tr, lang, langName, levelLabel, COURSES } from '../lang.js'
 import { store, addTest, addPoints, setStep, setProfile, signIn, signOut, changePassword, syncNow } from '../store.js'
 import { isAdmin } from '../admin.js'
 import { pointsOn, streak, dayKey } from '../state.js'
@@ -20,13 +21,13 @@ const history = () => Object.entries(store.state.tests).sort((a, b) => b[1].t - 
 const resultRow = ([id, r]) => h('li', {}, h('a', { href: `#/result/${id}` }, h('span', { class: 'stop-text' }, de(r.title, 'strong'), h('span', {}, date(r.t))), h('span', { class: r.passed ? 'score ok' : 'score' }, `${r.score} %`)))
 
 export function testsView() {
-  const mine = levelById(store.state.profile.level) ?? levels[0]
-  const list = history()
+  const mine = myLevel(store.state.profile)
+  const list = history().filter(([, r]) => courseOf(r.ref) === course)
   const best = ref => list.filter(([, r]) => r.ref === ref).reduce((m, [, r]) => Math.max(m, r.score), -1)
   const row = (ref, title, sub, href) => { const b = best(ref); return h('li', {}, h('a', { href }, h('span', { class: 'stop-text' }, de(title, 'strong'), h('span', {}, sub)), h('span', { class: b >= 60 ? 'score ok' : 'score' }, b < 0 ? 'Start' : `Best ${b} %`))) }
   return h('div', {}, h('h1', {}, 'Tests'), h('p', {}, 'During a test you get no hints. At the end you see your result, and you can send it to your email as a PDF.'),
     h('h2', {}, 'Level tests'), h('ul', { class: 'list' }, levels.map(l => row(l.id, `${l.name}: ${l.title}`, '26 questions and a writing task', `#/test/level/${l.id}`))),
-    h('h2', {}, 'Practice exams A1'), h('p', {}, 'The complete exam with listening, reading, writing and speaking, with a clock and points like the real one.'), h('ul', { class: 'list' }, Array.from({ length: examCount }, (_, i) => row(`a1-exam-${i + 1}`, `Practice exam A1, set ${i + 1}`, examOpen(i + 1) ? 'You are in the middle of it' : 'About 80 minutes', `#/exam/${i + 1}`))),
+    course === 'de' && [h('h2', {}, 'Practice exams A1'), h('p', {}, 'The complete exam with listening, reading, writing and speaking, with a clock and points like the real one.'), h('ul', { class: 'list' }, Array.from({ length: examCount }, (_, i) => row(`a1-exam-${i + 1}`, `Practice exam A1, set ${i + 1}`, examOpen(i + 1) ? 'You are in the middle of it' : 'About 80 minutes', `#/exam/${i + 1}`)))],
     h('h2', {}, `Lesson tests in ${mine.name}`), h('ul', { class: 'list' }, mine.lessons.map(l => row(l.id, l.title, l.en, `#/test/lesson/${l.id}`))),
     list.length > 0 && [h('h2', {}, 'My results'), h('ul', { class: 'list' }, list.slice(0, 20).map(resultRow))])
 }
@@ -36,7 +37,7 @@ const open = new Map()
 
 export function testView(kind, ref) {
   const lesson = kind === 'lesson' ? lessonById(ref) : null
-  const level = levelById(kind === 'lesson' ? ref.slice(0, 2) : ref)
+  const level = levelById(kind === 'lesson' ? levelIdOf(ref) : ref)
   if (!level || (kind === 'lesson' && !lesson)) return null
   const key = `${kind}/${ref}`
   if (!open.has(key)) open.set(key, { test: lesson ? lessonTest(lesson, level) : levelTest(level), answers: [], page: -1, text: '' })
@@ -59,12 +60,12 @@ export function testView(kind, ref) {
     location.replace(`#/result/${id}`)
   }
   const draw = () => {
-    if (s.page < 0) return box.replaceChildren(h('div', { class: 'panel' }, h('p', {}, `${total} questions in ${test.sections.length} parts${test.write ? ', then a writing task that is not scored' : ''}. You need 60 % to pass.`), !hasVoice() && h('p', { class: 'note voice-note' }, 'This device has no German voice, so the listening part shows the text instead.'), button('Start the test', () => turn(0))))
+    if (s.page < 0) return box.replaceChildren(h('div', { class: 'panel' }, h('p', {}, `${total} questions in ${test.sections.length} parts${test.write ? ', then a writing task that is not scored' : ''}. You need 60 % to pass.`), !hasVoice() && h('p', { class: 'note voice-note' }, `This device has no ${langName()} voice, so the listening part shows the text instead.`), button('Start the test', () => turn(0))))
     const last = s.page === pages - 1
     const nav = h('div', { class: 'row' }, last ? button('Finish the test', hand) : button('Next part', () => turn(s.page + 1)), s.page > 0 && button('Previous part', () => turn(s.page - 1), 'btn quiet'))
     const count = h('p', { class: 'count' }, `Part ${s.page + 1} of ${pages}`)
     if (s.page === test.sections.length) {
-      const area = h('textarea', { rows: '10', lang: 'de', 'aria-label': 'Your text', oninput: e => { s.text = e.target.value } })
+      const area = h('textarea', { rows: '10', lang: lang(), 'aria-label': 'Your text', oninput: e => { s.text = e.target.value } })
       area.value = s.text
       return box.replaceChildren(count, h('h2', { tabindex: '-1' }, 'Writing (not scored)'), h('div', { class: 'panel' }, de(test.write.de, 'p', 'task'), h('ul', {}, test.write.pts.map(p => h('li', {}, p))), area, h('p', { class: 'muted' }, 'Your text and an example answer will be in the PDF, so a teacher or friend can read it.')), nav)
     }
@@ -108,11 +109,11 @@ export function resultView(id) {
   countUp(score.querySelector('.sign-name'), r.score, 900, n => `${n} %`)
   if (fresh && r.passed) setTimeout(() => celebrate({ big: true }), 350)
   return h('div', {}, h('a', { class: 'back', href: '#/tests' }, icon('back'), 'Tests'),
-    h('header', { class: 'level-head' }, score, h('div', {}, h('h1', { lang: 'de' }, r.passed ? 'Bestanden!' : 'Noch nicht bestanden'),
+    h('header', { class: 'level-head' }, score, h('div', {}, h('h1', { lang: lang() }, tr(r.passed ? 'passed' : 'notPassed')),
       h('p', {}, r.passed ? `You passed with ${r.points} of ${r.max} points.` : `You have ${r.points} of ${r.max} points and need 60 % to pass. Look at the mistakes below and try again.`), h('p', { class: 'muted' }, date(r.t)))),
     h('div', { class: 'row' }, mail, shareable && share, save), status,
     h('h2', {}, 'Points'), h('ul', { class: 'points' }, r.sections.map(s => h('li', {}, h('span', {}, s.name), bar(s.points, s.max, s.name), h('span', {}, `${s.points} / ${s.max}`)))),
-    r.wrong.length ? [h('h2', {}, 'Your mistakes'), h('ul', { class: 'mistakes' }, r.wrong.map(w => h('li', {}, h('p', {}, h('span', { class: 'muted' }, `${w.section}: `), w.q), h('p', {}, 'You: ', de(w.given)), h('p', {}, 'Right: ', de(w.right, 'strong')), w.why && h('p', { class: 'muted' }, w.why))))] : h('p', {}, 'No mistakes. ', de('Perfekt!')),
+    r.wrong.length ? [h('h2', {}, 'Your mistakes'), h('ul', { class: 'mistakes' }, r.wrong.map(w => h('li', {}, h('p', {}, h('span', { class: 'muted' }, `${w.section}: `), w.q), h('p', {}, 'You: ', de(w.given)), h('p', {}, 'Right: ', de(w.right, 'strong')), w.why && h('p', { class: 'muted' }, w.why))))] : h('p', {}, 'No mistakes. ', de(tr('perfect'))),
     r.writing && [h('h2', {}, 'Your text'), de(r.writing.text, 'p', 'own'), h('details', {}, h('summary', {}, 'Show an example answer'), de(r.writing.model, 'p', 'own'))],
     h('div', { class: 'row' }, h('a', { class: 'btn', href: r.kind === 'exam' ? `#/exam/${r.ref.split('-').at(-1)}` : `#/test/${r.kind}/${r.ref}` }, r.passed ? 'Take it again' : 'Try again'), h('a', { class: 'btn quiet', href: '#/' }, 'Back to learning')))
 }
@@ -120,11 +121,11 @@ export function resultView(id) {
 export const facts = rows => h('dl', { class: 'facts' }, rows.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, String(v)))))
 // Lessons done per level. "started" leaves out untouched levels and the links; null if nothing is left.
 export function levelBars(steps, { started = false } = {}) {
-  const rows = levels.map(l => {
+  const rows = allLevels.map(l => {
     const max = l.lessons.length * STEPS.length, n = l.lessons.reduce((k, x) => k + STEPS.filter(([s]) => steps[`${x.id}/${s}`]).length, 0)
     const passed = (steps[`${l.id}/test`]?.s ?? 0) >= 60
-    if (started && !n && !passed) return null
-    return h('li', {}, started ? h('span', {}, l.name) : h('a', { href: `#/level/${l.id}` }, l.name), bar(n, max, `${l.name} lessons`), h('span', {}, passed ? 'Test passed' : `${Math.round((n / max) * 100)} %`))
+    if ((started || l.course !== course) && !n && !passed) return null
+    return h('li', {}, started ? h('span', {}, levelLabel(l)) : h('a', { href: `#/level/${l.id}` }, levelLabel(l)), bar(n, max, `${levelLabel(l)} lessons`), h('span', {}, passed ? 'Test passed' : `${Math.round((n / max) * 100)} %`))
   }).filter(Boolean)
   return rows.length ? h('ul', { class: 'points' }, rows) : null
 }
@@ -148,15 +149,17 @@ export function accountView() {
   const p = store.state.profile, status = h('p', { role: 'status' }), now = globalThis.getLook()
   const looks = h('form', { class: 'panel form', onchange: e => { const d = new FormData(e.currentTarget); setProfile({ theme: d.get('theme'), look: d.get('look') }); globalThis.setLook({ theme: d.get('theme'), mode: d.get('look') }) } },
     h('h2', {}, 'Design'), h('fieldset', {}, h('legend', { class: 'sr' }, 'Design'), h('div', { class: 'looks' }, Object.entries(globalThis.LOOKS).map(([id, [name, about, color]]) => h('label', { class: 'look', style: `--picked:${color}` }, h('input', { type: 'radio', name: 'theme', value: id, checked: id === now.theme }),
-      h('span', { class: 'look-pic', 'data-theme': id }, h('span', { class: 'sign' }, de('Hallo!', 'span', 'sign-name'))), de(name, 'strong'), h('small', {}, about))))),
+      h('span', { class: 'look-pic', 'data-theme': id }, h('span', { class: 'sign' }, de(tr('hello'), 'span', 'sign-name'))), de(name, 'strong'), h('small', {}, about))))),
     h('fieldset', {}, h('legend', {}, 'Brightness'), h('div', { class: 'pick' }, [['auto', 'Like my device'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'look', value: v, checked: v === now.mode }), t)))))
   const now2 = getFeel()
   const feel = h('form', { class: 'panel form', onchange: e => { const d = new FormData(e.currentTarget); setFeel({ haptics: d.has('haptics'), sounds: d.has('sounds') }); tap(); toast('Saved on this device') } },
     h('h2', {}, 'Feel'), h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', name: 'haptics', checked: now2.haptics }), 'Vibration on tap'),
     h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', name: 'sounds', checked: now2.sounds }), 'Sounds for right and wrong answers'),
     h('p', { class: 'muted fine' }, 'Sounds follow the silent switch of your phone.'))
-  const settings = h('form', { class: 'panel form', onsubmit: e => { e.preventDefault(); const d = new FormData(e.target); setProfile({ name: String(d.get('name')).trim().slice(0, 40), goal: Number(d.get('goal')) }); toast('Settings saved') } },
+  const settings = h('form', { class: 'panel form', onsubmit: e => { e.preventDefault(); const d = new FormData(e.target); useCourse(d.get('course')); setProfile({ name: String(d.get('name')).trim().slice(0, 40), goal: Number(d.get('goal')), course: d.get('course'), latin: d.has('latin') }); toast('Settings saved') } },
     h('h2', {}, 'Settings'), h('label', {}, 'Your first name', h('input', { name: 'name', value: p.name ?? '', autocomplete: 'given-name', maxlength: '40' })),
+    h('label', {}, 'I am learning', h('select', { name: 'course' }, Object.entries(COURSES).map(([id, c]) => h('option', { value: id, selected: id === course }, `${c.name} (${c.own})`)))),
+    h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', name: 'latin', checked: p.latin !== false }), 'Show Macedonian words in Latin letters too'),
     h('label', {}, 'Daily goal', h('select', { name: 'goal' }, [[10, 'Easy: 10 points'], [20, 'Normal: 20 points'], [40, 'Keen: 40 points'], [60, 'Intensive: 60 points']].map(([v, t]) => h('option', { value: String(v), selected: v === p.goal }, t)))), h('button', { class: 'btn quiet' }, 'Save settings'))
   if (!store.user) {
     const btn = h('button', { class: 'btn' }, 'Sign in')

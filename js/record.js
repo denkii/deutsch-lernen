@@ -35,11 +35,11 @@ export const WHY_NOT = {
 }
 
 // { text } or { code } with the reason why not
-export async function hear({ blob, type }) {
+export async function hear({ blob, type, lang = 'de' }) {
   if (!store.user || !client) return { code: 'signed_out' }
   try {
     const { data } = await client.auth.getSession()
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/hear`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data?.session?.access_token}`, 'Content-Type': type }, body: blob })
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/hear?lang=${lang}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${data?.session?.access_token}`, 'Content-Type': type }, body: blob })
     const body = await res.json().catch(() => null)
     return res.ok ? { text: body?.text ?? '' } : { code: res.status === 401 ? 'signed_out' : body?.code ?? 'busy' }
   } catch (e) { console.warn('hear', e?.message); return { code: 'offline' } }

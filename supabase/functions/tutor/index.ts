@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
   const key = env('AI_KEY')
   if (!key) return reply(503, 'not_configured')
 
-  const system = systemPrompt(mode, String(body.level ?? ''), String(body.topic ?? '').slice(0, 1500), String(body.scenario ?? ''))
+  const system = systemPrompt(mode, String(body.level ?? ''), String(body.topic ?? '').slice(0, 1500), String(body.scenario ?? ''), body.lang === 'mk' ? 'mk' : 'de')
   let status = 0, missing = false
   const turns = messages.map(({ role, content }, i) => mode === 'photo' && i === messages.length - 1
     ? { role, content: [{ type: 'text', text: content }, { type: 'image_url', image_url: { url: body.image } }] } : { role, content })

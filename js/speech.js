@@ -1,55 +1,78 @@
-// Reads German aloud with the voices already on the device.
+// Reads German and Macedonian aloud: course sentences from recordings where there are some, everything else
+// with the voices on the device.
+import { speechParts, voiceKey } from './voicekey.js'
+import { langOf } from './script.js'
+import { course } from '../data/index.js'
 const synth = globalThis.speechSynthesis
-let voices = [], run = 0
+let recorded = new Set()
+import('../data/voice.js').then(m => { recorded = new Set(m.KEYS.split(' ').filter(Boolean)) }).catch(() => {})
+export const hasRecording = (text, speaker = 0) => recorded.has(voiceKey(text, speaker))
+let voices = { de: [], mk: [] }, run = 0
 // Standard German first, then the better-sounding voices
 const rank = v => (/^de[-_]DE/i.test(v.lang) ? 2 : 0) + (/natural|premium|enhanced|google|siri/i.test(v.name) ? 1 : 0)
 function load() {
-  voices = (synth?.getVoices() ?? []).filter(v => /^de([-_]|$)/i.test(v.lang))
-    .sort((a, b) => rank(b) - rank(a))
+  const all = synth?.getVoices() ?? []
+  for (const id of ['de', 'mk']) voices[id] = all.filter(v => new RegExp(`^${id}([-_]|$)`, 'i').test(v.lang)).sort((a, b) => rank(b) - rank(a))
 }
 load()
 // Browsers load their voices a moment late, so the "no voice" note may have to go again.
-synth?.addEventListener?.('voiceschanged', () => { load(); if (voices.length) document.querySelectorAll('.voice-note').forEach(n => n.remove()) })
+synth?.addEventListener?.('voiceschanged', () => { load(); if (hasLiveVoice()) document.querySelectorAll('.voice-note').forEach(n => n.remove()); showSound() })
+// Buttons that could not play anything stay hidden.
+export const showSound = () => { document.documentElement.dataset.sound = hasVoice() ? 'on' : 'off' }
 
-export const hasVoice = () => { if (!voices.length) load(); return voices.length > 0 }
-let clip = null
-export function stop() { run++; synth?.cancel(); clip?.pause() }
+// A voice on the device, for text that was never recorded (the tutor's answers)
+export const hasLiveVoice = (id = course) => { if (!voices[id].length) load(); return voices[id].length > 0 }
+// Course texts also play from the recordings
+export const hasVoice = () => hasLiveVoice() || (course === 'de' && recorded.size > 0)
+let clip = null, player = null, ending = null
+export function stop() { run++; synth?.cancel(); clip?.pause(); player?.pause(); ending?.() }
+// One audio element for all recordings: iPhones let it play again once a tap has started it.
+function playRecording(key, rate) {
+  return new Promise(resolve => {
+    player ??= new Audio()
+    const done = ok => { ending = null; player.onended = player.onerror = null; resolve(ok) }
+    ending = () => done(true)
+    player.onended = () => done(true); player.onerror = () => done(false)
+    player.src = `audio/v/${key}.mp3`; player.playbackRate = Math.min(1.2, Math.max(0.5, rate / 0.95)); player.preservesPitch = true
+    player.play().catch(() => done(false))
+  })
+}
 export function playUrl(url) { stop(); clip = new Audio(url); return clip.play() }
 
-const SPEAKERS = ['A', 'B', 'C']
+const CODE = { de: 'de-DE', mk: 'mk-MK' }
 function say(text, speaker, rate) {
   return new Promise(resolve => {
     const u = new SpeechSynthesisUtterance(text)
-    u.lang = 'de-DE'; u.rate = rate
-    if (voices.length) u.voice = voices[speaker % voices.length]
-    if (voices.length < 2) u.pitch = [1, 1.3, 0.75][speaker]
+    const mine = voices[langOf(text)]
+    u.lang = CODE[langOf(text)]; u.rate = rate
+    if (mine.length) u.voice = mine[speaker % mine.length]
+    if (mine.length < 2) u.pitch = [1, 1.3, 0.75][speaker]
     u.onend = u.onerror = resolve
     synth.speak(u)
   })
 }
 // lines may start with "A: ", "B: " or "C: "; each speaker gets an own voice or pitch
 export async function speak(lines, rate = 0.95) {
-  if (!synth) return
   stop()
   const mine = run
-  for (const line of [lines].flat()) {
-    const m = line.match(/^([ABC]): (.*)$/s)
-    for (const part of (m ? m[2] : line).match(/[^.!?…]+[.!?…]*[“"]?\s*/g) ?? []) {
-      if (mine !== run) return
-      if (part.trim()) await say(part.trim(), m ? SPEAKERS.indexOf(m[1]) : 0, rate)
-    }
+  for (const { text, speaker } of speechParts(lines)) {
+    if (mine !== run) return
+    const key = voiceKey(text, speaker)
+    if (recorded.has(key) && await playRecording(key, rate)) continue
+    if (mine !== run || !synth) return
+    await say(text, speaker, rate)
   }
 }
 
 // For the call: one sentence, and a promise that always ends — on the end of speech, an error,
-// or a timeout in case the browser forgets to say it is done. Without a German voice it ends at once.
+// or a timeout in case the browser forgets to say it is done. Without a voice for the language it ends at once.
 export function sayNow(text, { timeout = 400 + 90 * String(text).length, rate = 0.95 } = {}) {
-  if (!synth || !hasVoice() || !String(text).trim()) return Promise.resolve()
+  if (!synth || !hasLiveVoice(langOf(text)) || !String(text).trim()) return Promise.resolve()
   return new Promise(resolve => {
     const done = () => { clearTimeout(timer); resolve() }
     const timer = setTimeout(done, timeout)
     const u = new SpeechSynthesisUtterance(text)
-    u.lang = 'de-DE'; u.rate = rate; u.voice = voices[0]
+    u.lang = CODE[langOf(text)]; u.rate = rate; u.voice = voices[langOf(text)][0]
     u.onend = u.onerror = done
     synth.speak(u)
   })

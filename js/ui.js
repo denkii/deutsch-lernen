@@ -1,3 +1,4 @@
+import { langOf, withThe, toLatin } from './script.js'
 // Small DOM helpers. Text always goes in as text, never as HTML.
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag)
@@ -10,7 +11,10 @@ export function h(tag, props = {}, ...children) {
   el.append(...children.flat(3).filter(c => c !== undefined && c !== null && c !== false))
   return el
 }
-export const de = (text, tag = 'span', cls) => h(tag, { lang: 'de', class: cls }, text)
+// Text in the language that is learned; Cyrillic letters mean Macedonian.
+export const de = (text, tag = 'span', cls) => h(tag, { lang: langOf(text), class: cls }, text)
+// How a Macedonian text sounds, in Latin letters. Nothing for German.
+export const latin = (text, tag = 'p') => (langOf(text) === 'mk' ? h(tag, { class: 'latin muted' }, toLatin(text)) : null)
 export const button = (label, onclick, cls = 'btn') => h('button', { type: 'button', class: cls, onclick }, label)
 
 const PATHS = {
@@ -28,7 +32,10 @@ export function icon(name) {
 }
 
 // Nouns carry their gender colour; plural-only nouns stay neutral.
+const GENDER = { еден: ['der', 'm', 'masculine'], една: ['die', 'f', 'feminine'], едно: ['das', 'n', 'neuter'], едни: ['pl', 'pl', 'plural only'] }
+export const genderClass = article => `g-${GENDER[article]?.[0] ?? article}`
 export function word(w) {
+  if (w.lang === 'mk' && w.article) return h('span', { class: `word ${genderClass(w.article)}` }, h('span', { lang: 'mk' }, w.word), ' ', h('abbr', { class: 'gender', title: GENDER[w.article][2] }, GENDER[w.article][1]))
   if (!w.article) return de(w.de, 'span', 'word')
   return h('span', { lang: 'de', class: `word g-${w.pluralOnly ? 'pl' : w.article}` }, h('span', { class: 'art' }, w.article), ' ', w.word)
 }
@@ -39,7 +46,9 @@ export function fullPlural({ word: w, plural: p }) {
   const stem = m[1] ? w.replace(/(au|[aouAOU])(?!.*[aouAOU])/, v => ({ au: 'äu', a: 'ä', o: 'ö', u: 'ü', A: 'Ä', O: 'Ö', U: 'Ü' })[v]) : w
   return stem + m[2]
 }
-export const pluralText = w => (w.pluralOnly ? 'plural only' : w.plural ? `plural: ${fullPlural(w)}` : w.article ? 'no plural' : '')
+export const pluralText = w => (w.lang === 'mk' ? mkForms(w) : w.pluralOnly ? 'plural only' : w.plural ? `plural: ${fullPlural(w)}` : w.article ? 'no plural' : '')
+
+const mkForms = w => (!w.article || w.pluralOnly ? '' : [`the: ${withThe(w)}`, w.plural && `plural: ${w.plural}`].filter(Boolean).join(', '))
 
 export const bar = (value, max, label) => h('div', { class: 'bar', role: 'progressbar', 'aria-label': label, 'aria-valuemin': '0', 'aria-valuemax': String(max), 'aria-valuenow': String(Math.min(value, max)) },
   h('span', { style: `width:${max ? Math.min(100, (value / max) * 100) : 0}%` }))
@@ -60,7 +69,7 @@ export function ring(value, max, label, under = `of ${max}`) {
 
 export function sign(name, under, { href, cls = '', done = false, tag = 'h2', label } = {}) {
   return h(href ? 'a' : 'div', { class: `sign ${cls} ${done ? 'done' : ''}`, href, 'aria-label': label },
-    h(tag, { class: 'sign-name', lang: 'de' }, name), under && h('span', { class: 'sign-under' }, under))
+    h(tag, { class: 'sign-name', lang: langOf(name) }, name), under && h('span', { class: 'sign-under' }, under))
 }
 
 let toastTimer

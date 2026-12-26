@@ -1,7 +1,8 @@
 // Lessons somebody wrote just for the learner, and the duel of the week.
 import { h, de, button, icon, bar } from '../ui.js'
 import { store, setMark, reviewWord } from '../store.js'
-import { levels, levelById, listWords } from '../../data/index.js'
+import { listWords, myLevel } from '../../data/index.js'
+import { langOf } from '../script.js'
 import { wordQuestions, toQuestion } from '../quiz.js'
 import { runner } from '../question.js'
 import { speak } from '../speech.js'
@@ -25,17 +26,17 @@ export const voicePlayer = (path, bucket, label) => {
 export function ownView(id) {
   const top = h('a', { class: 'back', href: '#/' }, icon('back'), 'Home'), l = store.work.lessons.find(x => x.id === id)
   if (!l) return h('div', {}, top, h('div', { class: 'panel' }, h('h1', {}, !store.user ? 'Sign in to see this lesson' : store.work.loaded === 'no' ? 'Loading …' : 'This lesson is not here'), h('a', { class: 'btn', href: store.user ? '#/' : '#/account' }, store.user ? 'Back to learning' : 'Sign in')))
-  const words = listWords(l), level = levelById(store.state.profile.level) ?? levels[0], body = h('div', {})
+  const words = listWords(l), level = myLevel(store.state.profile), body = h('div', {})
   const finish = score => {
     setMark(`own:${id}`, score)
     const home = h('a', { class: 'btn', href: '#/' }, 'Back to learning')
-    body.replaceChildren(h('div', { class: 'panel' }, h('h2', { lang: 'de' }, 'Geschafft!'), h('p', {}, l.questions.length ? `${score} % right at the first try.` : 'You have finished this lesson.'), h('div', { class: 'row' }, home, button('Read it again', draw, 'btn quiet'))))
+    body.replaceChildren(h('div', { class: 'panel' }, de(langOf(l.title) === 'mk' ? 'Готово!' : 'Geschafft!', 'h2'), h('p', {}, l.questions.length ? `${score} % right at the first try.` : 'You have finished this lesson.'), h('div', { class: 'row' }, home, button('Read it again', draw, 'btn quiet'))))
     home.focus({ preventScroll: true }); scrollTo({ top: 0 })
   }
   const run = (questions, options) => { const panel = h('div', { class: 'panel' }); body.replaceChildren(panel); scrollTo({ top: 0 }); runner(panel, questions, options) }
   const last = () => (l.questions.length ? run(l.questions.map(q => toQuestion(ownQuestion(q))), { onDone: r => finish(r.score) }) : finish(100))
   const draw = () => body.replaceChildren(...[
-    (l.body || l.audio) && h('article', { class: 'text' }, l.audio && voicePlayer(l.audio, 'voices', 'Listen to the text'), l.body && h('div', { lang: 'de' }, l.body.split('\n').filter(Boolean).map(p => h('p', {}, p))), l.body && !l.audio && button('Read aloud', () => speak(l.body.split('\n')), 'btn quiet')),
+    (l.body || l.audio) && h('article', { class: 'text' }, l.audio && voicePlayer(l.audio, 'voices', 'Listen to the text'), l.body && h('div', { lang: langOf(l.body) }, l.body.split('\n').filter(Boolean).map(p => h('p', {}, p))), l.body && !l.audio && button('Read aloud', () => speak(l.body.split('\n')), 'btn quiet')),
     words.length > 0 && [h('h2', {}, 'Words'), wordTable(words)],
     h('div', { class: 'row' }, words.length > 0 ? button('Practise the words', () => run(wordQuestions(null, level, Math.random, words), { onEach: (q, ok) => reviewWord(q.wordId, ok), onDone: last })) : button(l.questions.length ? 'Answer the questions' : 'I have read it', last)),
   ].flat(3).filter(Boolean))

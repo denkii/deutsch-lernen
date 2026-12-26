@@ -4,7 +4,7 @@ import { review } from './srs.js'
 import { syncOnce } from './sync-core.js'
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js'
 import { taskState, progressOf, byHand } from './tasks.js'
-import { useLists } from '../data/index.js'
+import { useLists, useCourse } from '../data/index.js'
 
 const GUEST = 'guest'
 const device = (() => {
@@ -28,6 +28,8 @@ function save() {
 }
 
 export function setProfile(patch) { store.state.profile = { ...store.state.profile, ...patch, t: Date.now() }; save() }
+// Changes what is being learned, here and on her other devices.
+export function setCourse(id) { useCourse(id); setProfile({ course: id }) }
 export function addPoints(n = 1) {
   if (!n) return
   const day = (store.state.days[dayKey()] ??= {})
@@ -194,7 +196,7 @@ export async function signOut() {
   await client.auth.signOut({ scope: 'local' })
   if (saved) dropLocal(user)
   dropLocal(`work:${user}`)
-  dropLocal(`chat:${user}`)
+  dropLocal(`chat:${user}`); dropLocal(`chat:${user}:mk`)
   if (store.user) leave()
   return saved
 }

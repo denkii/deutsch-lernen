@@ -1,10 +1,12 @@
 /* One block per design. "sign" is the main colour, "edge" the outline of signs and buttons on the page, "data" the marks in charts. */
 @font-face { font-family: Jost; font-weight: 100 900; font-display: swap; src: url(../fonts/jost.woff2) format('woff2'); }
+/* Macedonian headlines: one Cyrillic face for every design; the other faces have no Cyrillic letters */
+@font-face { font-family: JostMk; font-weight: 100 900; font-display: swap; unicode-range: U+0400-045F; src: url(../fonts/jost-cyrillic.woff2) format('woff2'); }
 @font-face { font-family: Fredoka; font-weight: 300 700; font-display: swap; src: url(../fonts/fredoka.woff2) format('woff2'); }
 @font-face { font-family: 'Zilla Slab'; font-weight: 700; font-display: swap; src: url(../fonts/zilla-700.woff2) format('woff2'); }
 
 :root, [data-theme=ortsschild] {
-  color-scheme: light; --display: Barlow, 'Arial Narrow', sans-serif; --r: 18px; --r-sign: 18px; --r-btn: 14px;
+  color-scheme: light; --display: Barlow, JostMk, 'Arial Narrow', sans-serif; --r: 18px; --r-sign: 18px; --r-btn: 14px;
   --sky: #e6eef2; --paper: #fff; --ink: #14202b; --soft: #52616c; --line: #c3d0d8; --sign: #ffc914; --sign-ink: #14202b; --edge: #14202b; --data: #2b6a99;
   --der: #1257a6; --die: #b3203f; --das: #1b7342; --ok-bg: #dcefe3; --ok: #15603a; --no-bg: #fbe4dd; --no: #a02d12; --strike: #d0202e;
 }
@@ -16,27 +18,27 @@
 [data-theme=ubahn] { --r: 8px; --r-sign: 8px; --r-btn: 8px; --sky: #eef1f1; --ink: #101820; --soft: #505b63; --line: #c9d1d3; --sign: #0b4ea2; --sign-ink: #fff; --edge: #0b4ea2; --data: #0b4ea2; --strike: #e8412f; }
 [data-theme=ubahn][data-dark] { --sky: #10171d; --paper: #1b252d; --ink: #eef3f6; --soft: #a5b3bc; --line: #38464f; --sign: #1b62ba; --edge: #1b62ba; --data: #6aa6ec; }
 
-[data-theme=schwarzwald] { --display: 'Zilla Slab', Georgia, serif; --r: 22px; --r-sign: 22px; --r-btn: 99px; --sky: #e5ede6; --ink: #17261f; --soft: #4d6056; --line: #bfcfc3; --sign: #1f5a43; --sign-ink: #fff; --edge: #1f5a43; --data: #1f5a43; --strike: #e2374a; }
+[data-theme=schwarzwald] { --display: 'Zilla Slab', JostMk, Georgia, serif; --r: 22px; --r-sign: 22px; --r-btn: 99px; --sky: #e5ede6; --ink: #17261f; --soft: #4d6056; --line: #bfcfc3; --sign: #1f5a43; --sign-ink: #fff; --edge: #1f5a43; --data: #1f5a43; --strike: #e2374a; }
 [data-theme=schwarzwald][data-dark] { --sky: #111d18; --paper: #1b2b24; --ink: #edf4ef; --soft: #a6b9ae; --line: #375045; --sign: #2a7356; --edge: #2a7356; --data: #6fc29d; }
 
-[data-theme=bauhaus] { --display: Jost, Futura, sans-serif; --r: 0px; --r-sign: 0px; --r-btn: 0px; --sky: #f1f1ee; --ink: #15151a; --soft: #55555c; --line: #cbcbc6; --sign: #d3202a; --sign-ink: #fff; --edge: #15151a; --data: #1d3f97; --strike: #f2b705; }
+[data-theme=bauhaus] { --display: Jost, JostMk, Futura, sans-serif; --r: 0px; --r-sign: 0px; --r-btn: 0px; --sky: #f1f1ee; --ink: #15151a; --soft: #55555c; --line: #cbcbc6; --sign: #d3202a; --sign-ink: #fff; --edge: #15151a; --data: #1d3f97; --strike: #f2b705; }
 [data-theme=bauhaus][data-dark] { --sky: #17171b; --paper: #232329; --ink: #f3f3ef; --soft: #b3b3ae; --line: #45454c; --edge: #f3f3ef; --data: #8ea9ee; }
 
-[data-theme=nordsee] { --display: Atkinson, system-ui, sans-serif; --r: 20px; --r-sign: 20px; --r-btn: 99px; --sky: #e2f0f2; --ink: #0f2a33; --soft: #466069; --line: #b7d0d5; --sign: #0d6678; --sign-ink: #fff; --edge: #0d6678; --data: #0d6678; --strike: #f0604a; }
+[data-theme=nordsee] { --display: Atkinson, JostMk, system-ui, sans-serif; --r: 20px; --r-sign: 20px; --r-btn: 99px; --sky: #e2f0f2; --ink: #0f2a33; --soft: #466069; --line: #b7d0d5; --sign: #0d6678; --sign-ink: #fff; --edge: #0d6678; --data: #0d6678; --strike: #f0604a; }
 [data-theme=nordsee][data-dark] { --sky: #0c1e25; --paper: #152d36; --ink: #e9f5f7; --soft: #9fb9c1; --line: #2f4d57; --sign: #127488; --edge: #127488; --data: #5fc3d6; }
 
-[data-theme=lebkuchen] { --display: Fredoka, 'Trebuchet MS', sans-serif; --r: 28px; --r-sign: 28px; --r-btn: 99px; --sky: #fdeaf3; --ink: #46162f; --soft: #7d4a63; --line: #edc3d7; --sign: #f7a3cb; --sign-ink: #46162f; --edge: #46162f; --data: #b0336f; --strike: #7a3b1d; }
+[data-theme=lebkuchen] { --display: Fredoka, JostMk, 'Trebuchet MS', sans-serif; --r: 28px; --r-sign: 28px; --r-btn: 99px; --sky: #fdeaf3; --ink: #46162f; --soft: #7d4a63; --line: #edc3d7; --sign: #f7a3cb; --sign-ink: #46162f; --edge: #46162f; --data: #b0336f; --strike: #7a3b1d; }
 [data-theme=lebkuchen][data-dark] { --sky: #2a0f1d; --paper: #3a192a; --ink: #fdeaf3; --soft: #d7a8bf; --line: #613049; --edge: #46162f; --data: #f58fc0; }
-[data-theme=biergarten] { --display: Barlow, 'Arial Narrow', sans-serif; --r: 20px; --r-sign: 20px; --r-btn: 99px; --sky: #e9f2f9; --ink: #10263a; --soft: #48606f; --line: #bcd2e2; --sign: #1c67ab; --sign-ink: #fff; --edge: #1c67ab; --data: #1c67ab; --strike: #e23b2e; }
+[data-theme=biergarten] { --display: Barlow, JostMk, 'Arial Narrow', sans-serif; --r: 20px; --r-sign: 20px; --r-btn: 99px; --sky: #e9f2f9; --ink: #10263a; --soft: #48606f; --line: #bcd2e2; --sign: #1c67ab; --sign-ink: #fff; --edge: #1c67ab; --data: #1c67ab; --strike: #e23b2e; }
 [data-theme=biergarten][data-dark] { --sky: #0e1b27; --paper: #182a3a; --ink: #ecf4fa; --soft: #a3b8c8; --line: #33495b; --sign: #1f6fb8; --edge: #1f6fb8; --data: #72b4ea; }
 
-[data-theme=fachwerk] { --display: 'Zilla Slab', Georgia, serif; --r: 10px; --r-sign: 10px; --r-btn: 10px; --sky: #ebeeec; --ink: #251a14; --soft: #5f534c; --line: #cbcdc8; --sign: #5b3a29; --sign-ink: #fff; --edge: #5b3a29; --data: #8a4a2b; --strike: #e0304a; --beam: #5b3a29; }
+[data-theme=fachwerk] { --display: 'Zilla Slab', JostMk, Georgia, serif; --r: 10px; --r-sign: 10px; --r-btn: 10px; --sky: #ebeeec; --ink: #251a14; --soft: #5f534c; --line: #cbcdc8; --sign: #5b3a29; --sign-ink: #fff; --edge: #5b3a29; --data: #8a4a2b; --strike: #e0304a; --beam: #5b3a29; }
 [data-theme=fachwerk][data-dark] { --sky: #191411; --paper: #2a221d; --ink: #f4eee9; --soft: #bfb1a7; --line: #51443b; --sign: #75503b; --edge: #75503b; --data: #dd9f7c; --beam: #6b4a37; }
 
-[data-theme=nachtzug] { --display: Jost, Futura, sans-serif; --r: 24px; --r-sign: 24px; --r-btn: 99px; --sky: #e8e9f2; --ink: #171a38; --soft: #535873; --line: #c6c9dc; --sign: #1e2558; --sign-ink: #ffd980; --edge: #1e2558; --data: #3a4596; --strike: #ff6f61; }
+[data-theme=nachtzug] { --display: Jost, JostMk, Futura, sans-serif; --r: 24px; --r-sign: 24px; --r-btn: 99px; --sky: #e8e9f2; --ink: #171a38; --soft: #535873; --line: #c6c9dc; --sign: #1e2558; --sign-ink: #ffd980; --edge: #1e2558; --data: #3a4596; --strike: #ff6f61; }
 [data-theme=nachtzug][data-dark] { --sky: #0b0e22; --paper: #171b38; --ink: #eceefb; --soft: #a9aecd; --line: #363c66; --sign: #2a3375; --edge: #2a3375; --data: #9aa5f4; }
 
-[data-theme=alpen] { --display: Barlow, 'Arial Narrow', sans-serif; --r: 24px; --r-sign: 24px; --r-btn: 99px; --sky: #edeef6; --ink: #261a35; --soft: #5e5470; --line: #cfcadd; --sign: #9c2c55; --sign-ink: #fff; --edge: #9c2c55; --data: #9c2c55; --strike: #ffb03a; }
+[data-theme=alpen] { --display: Barlow, JostMk, 'Arial Narrow', sans-serif; --r: 24px; --r-sign: 24px; --r-btn: 99px; --sky: #edeef6; --ink: #261a35; --soft: #5e5470; --line: #cfcadd; --sign: #9c2c55; --sign-ink: #fff; --edge: #9c2c55; --data: #9c2c55; --strike: #ffb03a; }
 [data-theme=alpen][data-dark] { --sky: #16111f; --paper: #241c32; --ink: #f4effb; --soft: #b8adca; --line: #453a59; --sign: #ab3562; --edge: #ab3562; --data: #f08db0; }
 
 /* choosing a design */

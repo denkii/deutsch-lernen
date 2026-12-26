@@ -1,9 +1,10 @@
 // The tutor panel: a sheet from below on phones, a column on the right on wide screens.
 import { h, de, button, icon } from '../ui.js'
 import { store, onChange } from '../store.js'
-import { ask, blocks, spoken, loadChats, saveChats, WHY, ROLES } from '../tutor.js'
-import { speak, stop, hasVoice } from '../speech.js'
-import { levels } from '../../data/index.js'
+import { ask, blocks, spoken, loadChats, saveChats, WHY, ROLES, roleName } from '../tutor.js'
+import { t as tr, lang, langName, talkAbout } from '../lang.js'
+import { speak, stop, hasLiveVoice as hasVoice } from '../speech.js'
+import { levels, course } from '../../data/index.js'
 import { currentLesson } from '../topic.js'
 
 // The page's own subject, else the lesson she is on: the tutor answers about that.
@@ -12,12 +13,12 @@ const here = () => context ?? mine()
 
 const MODES = {
   ask: { name: 'Ask', hint: 'Ask about a word, a rule, or anything you did not understand.', field: 'Your question' },
-  talk: { name: 'Talk', hint: 'Talk in German. The tutor answers at your level and corrects one mistake at a time.', field: 'Schreib auf Deutsch …' },
-  role: { name: 'Role play', hint: 'Choose a scene. The tutor plays the other person, and you answer in German.', field: 'Schreib auf Deutsch …' },
-  check: { name: 'Check my text', hint: 'Paste a German text. You get it back corrected, with the reasons.', field: 'Your German text' },
+  talk: { name: 'Talk', get hint() { return `Talk in ${langName()}. The tutor answers at your level and corrects one mistake at a time.` }, get field() { return tr('write') } },
+  role: { name: 'Role play', get hint() { return `Choose a scene. The tutor plays the other person, and you answer in ${langName()}.` }, get field() { return tr('write') } },
+  check: { name: 'Check my text', get hint() { return `Paste a ${langName()} text. You get it back corrected, with the reasons.` }, get field() { return `Your ${langName()} text` } },
 }
-const SCENES = [['Beim Bäcker', 'Wir spielen: Beim Bäcker. Du arbeitest dort und fängst an.'], ['Im Restaurant', 'Wir spielen: Im Restaurant. Du bist die Bedienung und fängst an.'], ['Nach dem Weg fragen', 'Wir spielen: Ich suche den Bahnhof und frage dich nach dem Weg. Du fängst an.'], ['Beim Arzt', 'Wir spielen: Beim Arzt. Du bist die Ärztin und fängst an.'], ['Mein Tag', 'Frag mich, wie mein Tag war.']]
-const QUESTIONS = ['When do I use der, die and das?', 'What is the difference between "du" and "Sie"?', 'How do I say the time in German?']
+const SCENES = { mk: [['Во пекара', 'Да играме: во пекара. Ти работиш таму и почнуваш.'], ['Во ресторан', 'Да играме: во ресторан. Ти си келнер и почнуваш.'], ['Прашувам за патот', 'Да играме: ја барам станицата и те прашувам за патот. Ти почнуваш.'], ['На лекар', 'Да играме: на лекар. Ти си лекар и почнуваш.'], ['Мојот ден', 'Прашај ме како ми беше денот.']], de: [['Beim Bäcker', 'Wir spielen: Beim Bäcker. Du arbeitest dort und fängst an.'], ['Im Restaurant', 'Wir spielen: Im Restaurant. Du bist die Bedienung und fängst an.'], ['Nach dem Weg fragen', 'Wir spielen: Ich suche den Bahnhof und frage dich nach dem Weg. Du fängst an.'], ['Beim Arzt', 'Wir spielen: Beim Arzt. Du bist die Ärztin und fängst an.'], ['Mein Tag', 'Frag mich, wie mein Tag war.']] }
+const QUESTIONS = { de: ['When do I use der, die and das?', 'What is the difference between "du" and "Sie"?', 'How do I say the time in German?'], mk: ['How do I know if a word is masculine, feminine or neuter?', 'When do I use го, ја and ги?', 'How do I say the time in Macedonian?'] }
 
 let context = null, mode = 'ask', chats = {}, owner = null, running = null, panel, opener
 const log = h('div', { class: 'chat', role: 'log', 'aria-live': 'polite', 'aria-label': 'Conversation' })
@@ -40,28 +41,28 @@ function body(text) {
 }
 const german = () => mode === 'talk' || mode === 'role'
 const sceneOf = list => ROLES.find(r => r.id === list.find(m => m.scene)?.scene)
-const bubble = m => m.content === '[start]' ? h('p', { class: 'muted fine scene-line' }, 'Role play: ', de(sceneOf([m])?.name ?? '', 'strong'))
-  : h('div', { class: `msg ${m.role}`, lang: german() ? 'de' : undefined }, m.role === 'user' ? h('p', { class: 'own' }, m.content) : body(m.content),
+const bubble = m => m.content === '[start]' ? h('p', { class: 'muted fine scene-line' }, 'Role play: ', de(sceneOf([m]) ? roleName(sceneOf([m])) : '', 'strong'))
+  : h('div', { class: `msg ${m.role}`, lang: german() ? lang() : undefined }, m.role === 'user' ? h('p', { class: 'own' }, m.content) : body(m.content),
   m.role === 'assistant' && german() && hasVoice() && h('button', { type: 'button', class: 'icon-btn small', 'aria-label': 'Listen', onclick: () => speak(spoken(m.content)) }, icon('sound')))
 const toEnd = () => { log.scrollTop = log.scrollHeight }
 
 function starters() {
-  const chip = (label, text) => h('button', { type: 'button', class: 'chip', lang: german() ? 'de' : undefined, onclick: () => send(text) }, label)
+  const chip = (label, text) => h('button', { type: 'button', class: 'chip', lang: german() ? lang() : undefined, onclick: () => send(text) }, label)
   if (mode === 'check') return null
-  if (mode === 'role') return h('div', { class: 'chips' }, ROLES.map(r => h('button', { type: 'button', class: 'chip', lang: 'de', onclick: () => { chats.role = []; send('[start]', { scene: r.id }) } }, r.name)))
-  if (mode === 'talk') { const about = here(); return h('div', { class: 'chips' }, about && chip(`Über „${about.name}“ sprechen`, `Lass uns über das Thema „${about.name}“ sprechen. Du fängst an.`), SCENES.map(([l, t]) => chip(l, t))) }
-  return h('div', { class: 'chips' }, (context ? ['Explain this in simple words.', 'Give me three more examples.', 'Make a small exercise for me.'] : QUESTIONS).map(q => chip(q, q)))
+  if (mode === 'role') return h('div', { class: 'chips' }, ROLES.map(r => h('button', { type: 'button', class: 'chip', lang: lang(), onclick: () => { chats.role = []; send('[start]', { scene: r.id }) } }, roleName(r))))
+  if (mode === 'talk') { const about = here(); return h('div', { class: 'chips' }, about && chip(course === 'mk' ? `Да зборуваме за „${about.name}“` : `Über „${about.name}“ sprechen`, talkAbout(about.name)), SCENES[course].map(([l, t]) => chip(l, t))) }
+  return h('div', { class: 'chips' }, (context ? ['Explain this in simple words.', 'Give me three more examples.', 'Make a small exercise for me.'] : QUESTIONS[course]).map(q => chip(q, q)))
 }
 
 function draw() {
   for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.mode === mode))
   const m = MODES[mode], list = messages()
-  field.placeholder = m.field; field.setAttribute('aria-label', m.field); field.lang = mode === 'ask' ? 'en' : 'de'
+  field.placeholder = m.field; field.setAttribute('aria-label', m.field); field.lang = mode === 'ask' ? 'en' : lang()
   const about = here()
   panel.querySelector('.about').replaceChildren(...(about ? [about.mine ? 'Your lesson: ' : 'About: ', de(about.name, 'strong')] : ['']))
   panel.querySelector('form').hidden = !store.user
   panel.querySelector('.clear').hidden = !list.length
-  if (!store.user) { log.replaceChildren(h('div', { class: 'hello' }, h('p', {}, 'Sign in and the tutor explains words and rules, talks with you in German and checks your texts.'), h('a', { class: 'btn', href: '#/account', onclick: close }, 'Sign in'))); return }
+  if (!store.user) { log.replaceChildren(h('div', { class: 'hello' }, h('p', {}, `Sign in and the tutor explains words and rules, talks with you in ${langName()} and checks your texts.`), h('a', { class: 'btn', href: '#/account', onclick: close }, 'Sign in'))); return }
   log.replaceChildren(...(list.length ? list.map(bubble) : [h('div', { class: 'hello' }, h('p', {}, m.hint), starters(), h('p', { class: 'muted fine' }, 'The tutor is an AI and can be wrong. Your messages go to the AI service Groq in the USA, without your name or email. Do not write anything private. The chat is kept on this device only.'))]))
   busy(!!running); toEnd()
 }
@@ -143,6 +144,7 @@ export function openTutor({ as, text, sendNow = false } = {}) {
 let hidden = false
 // Every page says what it is about before it is drawn. During a test there is no tutor, and the admin area has its own buttons.
 export function tutorPage(path) {
+  rightChats()
   context = null
   hidden = /^\/(test|admin|call)\b/.test(path)
   document.body.classList.toggle('no-tutor', hidden)
@@ -152,10 +154,12 @@ export function tutorPage(path) {
 export function tutorAbout(about) { context = about }
 export function tutorDrawn() { if (panel?.open) { if (!running) draw(); if (panel.matches(':modal')) close() } }
 
-onChange(() => {
-  const id = store.user?.id ?? null
+// Each course has its own chats.
+function rightChats() {
+  const id = store.user ? store.user.id + (course === 'mk' ? ':mk' : '') : null
   if (id === owner) return
   if (running) running.abort()
   owner = id; chats = id ? loadChats(id) : {}
   if (panel?.open) draw()
-})
+}
+onChange(rightChats)

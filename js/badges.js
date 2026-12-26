@@ -1,5 +1,5 @@
 // What there is to earn. Every badge says how far the learner is: n of max.
-import { levels, STEPS, wordById } from '../data/index.js'
+import { allLevels, STEPS, wordById } from '../data/index.js'
 import { pointsOn, dayKey } from './state.js'
 
 export function longestStreak(state) {
@@ -11,7 +11,7 @@ export function longestStreak(state) {
   }
   return best
 }
-const lessonsDone = s => levels.flatMap(l => l.lessons).filter(l => STEPS.every(([k]) => s.steps[`${l.id}/${k}`])).length
+const lessonsDone = s => allLevels.flatMap(l => l.lessons).filter(l => STEPS.every(([k]) => s.steps[`${l.id}/${k}`])).length
 const marks = (s, start) => Object.entries(s.marks ?? {}).filter(([k]) => k.startsWith(start)).map(([, v]) => v)
 const words = s => Object.keys(s.cards).filter(wordById)
 const tests = (s, is) => Object.values(s.tests).filter(is).length
@@ -34,5 +34,6 @@ const LIST = [
   ['exam', 'Prüfungsreif', 'Pass a complete practice exam', 1, s => tests(s, t => t.kind === 'exam' && t.passed)],
   ['levela1', 'A1 geschafft', 'Pass the A1 level test', 60, s => s.steps['a1/test']?.s ?? 0],
   ['levela2', 'A2 geschafft', 'Pass the A2 level test', 60, s => s.steps['a2/test']?.s ?? 0],
+  ['levelmka1', 'Македонски A1', 'Pass the Macedonian A1 level test', 60, s => s.steps['mk-a1/test']?.s ?? 0],
 ]
 export const badges = state => LIST.map(([id, name, text, max, count]) => { const n = Math.min(max, count(state)); return { id, name, text, n, max, done: n >= max } })
