@@ -19,7 +19,10 @@ German and Macedonian share the pages, the word trainer, the points and the prog
 - `data/mk-a1.js` is the Macedonian course. Its ids start with `mk-`. A noun is written `книга (f), книги | book | Читам книга.`
 - `data/index.js` keeps the open course in `course` and `levels`; `useCourse()` changes it. `allLevels` has both.
 - `js/lang.js` holds praise and fixed phrases in both languages, `js/script.js` tells the languages apart by their letters and writes Cyrillic in Latin letters. Answers count in both.
-- Where a device cannot read Macedonian aloud, sound buttons are hidden and the dictation becomes writing in Cyrillic.
+
+## Sound
+
+Every sentence of both courses has a recording in `voice/`, made with computer voices. `js/voicekey.js` splits a text into sentences and gives each one its file name; `data/voice.js` lists the recordings that exist. A changed or new sentence without a recording is read by the voice of the device, or stays silent in Macedonian where there is none. `tests/recordings.test.js` tells which ones are missing.
 
 ## Accounts and email
 

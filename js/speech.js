@@ -3,9 +3,9 @@
 import { speechParts, voiceKey } from './voicekey.js'
 import { langOf } from './script.js'
 import { course } from '../data/index.js'
+import { KEYS } from '../data/voice.js'
 const synth = globalThis.speechSynthesis
-let recorded = new Set()
-import('../data/voice.js').then(m => { recorded = new Set(m.KEYS.split(' ').filter(Boolean)) }).catch(() => {})
+const recorded = new Set(KEYS.split(' ').filter(Boolean))
 export const hasRecording = (text, speaker = 0) => recorded.has(voiceKey(text, speaker))
 let voices = { de: [], mk: [] }, run = 0
 // Standard German first, then the better-sounding voices
@@ -23,7 +23,9 @@ export const showSound = () => { document.documentElement.dataset.sound = hasVoi
 // A voice on the device, for text that was never recorded (the tutor's answers)
 export const hasLiveVoice = (id = course) => { if (!voices[id].length) load(); return voices[id].length > 0 }
 // Course texts also play from the recordings
-export const hasVoice = () => hasLiveVoice() || (course === 'de' && recorded.size > 0)
+export const hasVoice = () => hasLiveVoice() || recorded.size > 0
+// Macedonian that nobody recorded, such as a word list of the teacher, stays silent on most devices.
+export const canSay = text => langOf([text].flat().join(' ')) !== 'mk' || hasLiveVoice('mk') || speechParts(text).every(p => recorded.has(voiceKey(p.text, p.speaker)))
 let clip = null, player = null, ending = null
 export function stop() { run++; synth?.cancel(); clip?.pause(); player?.pause(); ending?.() }
 // One audio element for all recordings: iPhones let it play again once a tap has started it.
@@ -33,7 +35,7 @@ function playRecording(key, rate) {
     const done = ok => { ending = null; player.onended = player.onerror = null; resolve(ok) }
     ending = () => done(true)
     player.onended = () => done(true); player.onerror = () => done(false)
-    player.src = `audio/v/${key}.mp3`; player.playbackRate = Math.min(1.2, Math.max(0.5, rate / 0.95)); player.preservesPitch = true
+    player.src = `voice/${key}.mp3`; player.playbackRate = Math.min(1.2, Math.max(0.5, rate / 0.95)); player.preservesPitch = true
     player.play().catch(() => done(false))
   })
 }
@@ -59,7 +61,8 @@ export async function speak(lines, rate = 0.95) {
     if (mine !== run) return
     const key = voiceKey(text, speaker)
     if (recorded.has(key) && await playRecording(key, rate)) continue
-    if (mine !== run || !synth) return
+    if (mine !== run) return
+    if (!synth || !canSay(text)) continue
     await say(text, speaker, rate)
   }
 }

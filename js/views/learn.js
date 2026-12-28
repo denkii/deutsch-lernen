@@ -7,7 +7,7 @@ import { pointsOn, streak, dayKey } from '../state.js'
 import { due } from '../srs.js'
 import { toQuestion, wordQuestions, reviewQuestion, wordGroups, suggestLevel, dictation, ARTICLES } from '../quiz.js'
 import { runner } from '../question.js'
-import { speak, hasVoice } from '../speech.js'
+import { speak, hasVoice, canSay } from '../speech.js'
 import { stepsDone, nextStep as nextOf, weekDots, weekPoints } from '../tasks.js'
 import { myTasks } from './tasks.js'
 import { planCard, lessonSay } from './speak.js'
@@ -22,7 +22,7 @@ export const levelPassed = level => (stepScore(`${level.id}/test`) ?? 0) >= 60
 const levelOf = lesson => levelById(levelIdOf(lesson.id))
 const go = path => { location.hash = path }
 const listenBtn = (text, label = 'Listen', rate) => h('button', { type: 'button', class: 'btn quiet sound', onclick: () => speak(text, rate) }, icon('sound'), label)
-export const speakIcon = (text, w = {}) => h('button', { type: 'button', class: `icon-btn ${w.audio ? '' : 'sound'}`, 'aria-label': `Listen: ${text}`, onclick: () => playWord(w, () => speak(text)) }, icon('sound'))
+export const speakIcon = (text, w = {}) => (!w.audio && !canSay(text) ? '' : h('button', { type: 'button', class: `icon-btn ${w.audio ? '' : 'sound'}`, 'aria-label': `Listen: ${text}`, onclick: () => playWord(w, () => speak(text)) }, icon('sound')))
 const voiceNote = () => (hasVoice() ? null : lang() === 'mk' ? h('p', { class: 'note voice-note calm' }, 'There is no sound for Macedonian on this device yet. The line in Latin letters shows how a word is said: ž as in pleasure, č as in chair, š as in shop, c as in cats, j as in yes.') : h('p', { class: 'note voice-note' }, `This device has no ${langName()} voice yet. Add one in its language or text-to-speech settings to hear the texts.`))
 
 function nextLesson(level) { return level.lessons.find(l => doneSteps(l) < STEPS.length) }
